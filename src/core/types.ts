@@ -392,6 +392,8 @@ export interface RulePack {
   judgingCriteria: JudgingCriterion[];
   /** Date the rules were last checked against the official page (YYYY-MM-DD) or null. */
   verifiedAt: string | null;
+  /** Optional plain-language notes shown with the results (deadline, unknown dates, unverified links). */
+  notes?: string[];
   rules: Rule[];
 }
 

@@ -3,7 +3,7 @@ import { checkEnvVars, extractEnvVars } from './envVars';
 import { makeCtx, makeRule, makeSnapshot } from '../testing/makeSnapshot';
 
 describe('extractEnvVars', () => {
-  it.skip('finds JS/Python reads, ignores built-ins, tracks documentation', () => {
+  it('finds JS/Python reads, ignores built-ins, tracks documentation', () => {
     const snap = makeSnapshot({
       'src/a.ts': 'const k = import.meta.env.VITE_MAP_KEY;\nif (import.meta.env.DEV) {}\nprocess.env["DB_URL"]',
       'app.py': 'import os\nos.environ.get("OPENAI_API_KEY")\nos.getenv("PORT")',
@@ -22,8 +22,8 @@ describe('extractEnvVars', () => {
 
 describe('checkEnvVars', () => {
   const rule = makeRule('envVars');
-  it.skip('pass with none', () => expect(checkEnvVars(makeCtx(makeSnapshot({}), {}, rule)).status).toBe('pass'));
-  it.skip('warn when undocumented, never fail', () => {
+  it('pass with none', () => expect(checkEnvVars(makeCtx(makeSnapshot({}), {}, rule)).status).toBe('pass'));
+  it('warn when undocumented, never fail', () => {
     const out = checkEnvVars(makeCtx(makeSnapshot({}), { envVars: [{ name: 'X_KEY', refs: [{ path: 'a.ts', line: 1 }], documentedIn: [], looksSecret: true }] }, rule));
     expect(out.status).toBe('warn');
     expect(out.message).toContain('X_KEY');

@@ -20,7 +20,7 @@ const facts: RepoFacts = {
 const snap = makeSnapshot({ 'src/main.tsx': '', 'src/geo.ts': '', 'src/App.tsx': '', 'src/util.ts': '' });
 
 describe('generateQuestions', () => {
-  it.skip('is deterministic per seed and respects invariants', () => {
+  it('is deterministic per seed and respects invariants', () => {
     const a = generateQuestions(facts, snap, { seed: 42 });
     expect(generateQuestions(facts, snap, { seed: 42 })).toEqual(a);
     expect(a.length).toBeGreaterThanOrEqual(5);
@@ -35,11 +35,11 @@ describe('generateQuestions', () => {
     const dep = a.find((q) => q.category === 'dependency-purpose' && q.prompt.includes('interactive maps'))!;
     expect(dep.options[dep.correctIndex]).toBe('leaflet');
   });
-  it.skip('different seeds may reorder options but keep the same question ids', () => {
+  it('different seeds may reorder options but keep the same question ids', () => {
     const ids = (s: number) => generateQuestions(facts, snap, { seed: s }).map((q) => q.id).sort();
     expect(ids(1)).toEqual(ids(2));
   });
-  it.skip('returns [] for empty facts without throwing', () => {
+  it('returns [] for empty facts without throwing', () => {
     expect(generateQuestions(emptyFacts(), makeSnapshot({}))).toEqual([]);
   });
 });

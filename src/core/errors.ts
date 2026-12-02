@@ -35,7 +35,7 @@ export function isJudgeReadyError(e: unknown): e is JudgeReadyError {
   return e instanceof JudgeReadyError;
 }
 
-/** Helper for stubs. Every call site is a `TODO(sonnet)` to replace. */
+/** Helper for unfinished code paths; no call sites remain. */
 export function notImplemented(what: string): never {
-  throw new Error(`TODO(sonnet): not implemented: ${what}`);
+  throw new Error(`Not implemented: ${what}`);
 }

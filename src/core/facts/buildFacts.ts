@@ -1,5 +1,17 @@
 import type { RepoFacts, RepoSnapshot, RulePack } from '../types';
-import { notImplemented } from '../errors';
+import { extractAiSignals } from '../analyzers/aiSignals';
+import { extractDemoLinks } from '../analyzers/demoLink';
+import { extractEntryPoints } from '../analyzers/entryPoint';
+import { extractEnvVars } from '../analyzers/envVars';
+import { extractEventWindow } from '../analyzers/eventWindow';
+import { extractExternalApiCalls } from '../analyzers/externalApi';
+import { extractFramework, extractPackageManagers } from '../analyzers/framework';
+import { extractLicense } from '../analyzers/license';
+import { countWords, findReadmePath, parseReadmeSections } from '../analyzers/readme';
+import { extractSecretFindings } from '../analyzers/secrets';
+import { extractRunCommands } from '../analyzers/setup';
+import { extractDependencies } from '../analyzers/thirdParty';
+import { isTextPath } from '../github/selectKeyFiles';
 
 /**
  * Build RepoFacts ONCE per scan. Pure and synchronous; must not throw (wrap each extractor in try/catch and fall back
@@ -19,10 +31,47 @@ import { notImplemented } from '../errors';
  *  11. aiSignals = extractAiSignals(snapshot, readmeText)
  *  12. eventWindow = extractEventWindow(snapshot, readmeSections, pack)
  *  13. coverage = { filesScanned: Object.keys(snapshot.files).length, textFilesInTree: tree blobs where isTextPath() }
- * TODO(sonnet): implement.
  */
 export function buildFacts(snapshot: RepoSnapshot, pack: RulePack): RepoFacts {
-  return notImplemented(`buildFacts(${snapshot.repo.repo}, ${pack.id})`);
+  const facts = emptyFacts();
+  /** Run one extractor; on any failure keep the empty value already in `facts`. */
+  const step = (fn: () => void): void => {
+    try {
+      fn();
+    } catch {
+      /* one failing extractor must not break the scan */
+    }
+  };
+  let readmeText = '';
+  step(() => {
+    const path = findReadmePath(snapshot);
+    const text = path ? snapshot.files[path] ?? '' : '';
+    const sections = parseReadmeSections(text, { plain: path !== null && /\.rst$/i.test(path) });
+    const words = countWords(text);
+    facts.readmePath = path;
+    facts.readmeSections = sections;
+    facts.readmeWordCount = words;
+    readmeText = text;
+  });
+  step(() => { facts.licenseInfo = extractLicense(snapshot); });
+  step(() => { facts.dependencies = extractDependencies(snapshot); });
+  step(() => { facts.packageManagers = extractPackageManagers(snapshot); });
+  step(() => { facts.framework = extractFramework(snapshot, facts.dependencies); });
+  step(() => { facts.entryPoints = extractEntryPoints(snapshot); });
+  step(() => { facts.runCommands = extractRunCommands(snapshot, facts.readmeSections); });
+  step(() => { facts.envVars = extractEnvVars(snapshot, facts.readmePath); });
+  step(() => { facts.externalApiCalls = extractExternalApiCalls(snapshot); });
+  step(() => { facts.secretsFindings = extractSecretFindings(snapshot); });
+  step(() => { facts.demoLinks = extractDemoLinks(snapshot, facts.readmeSections); });
+  step(() => { facts.aiSignals = extractAiSignals(snapshot, readmeText); });
+  step(() => { facts.eventWindow = extractEventWindow(snapshot, facts.readmeSections, pack); });
+  step(() => {
+    facts.coverage = {
+      filesScanned: Object.keys(snapshot.files).length,
+      textFilesInTree: snapshot.tree.filter((e) => e.type === 'blob' && isTextPath(e.path)).length,
+    };
+  });
+  return facts;
 }
 
 /** Neutral empty facts (used as per-field fallbacks and in UI tests). FINAL. */

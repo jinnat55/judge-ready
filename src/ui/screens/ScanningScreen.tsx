@@ -19,18 +19,34 @@ export const SCAN_STEPS: ReadonlyArray<{ stage: ScanStage; label: string }> = [
 
 /**
  * Screen 2: step list with current step highlighted, file counter during fetching-files, "Served from cache" note,
- * Cancel button. Progress region is aria-live="polite". TODO(sonnet/opus-design): visuals per DESIGN.md.
+ * Cancel button. A polite live region announces the current step (not every file).
  */
 export function ScanningScreen({ input, progress, onCancel }: ScanningScreenProps) {
-  const label = input.kind === 'url' ? input.url : input.fixtureId;
+  const label = input.kind === 'url' ? input.url : `sample ${input.fixtureId}`;
+  const currentIndex = progress.stage === 'done' ? SCAN_STEPS.length : SCAN_STEPS.findIndex((s) => s.stage === progress.stage);
+  const current = SCAN_STEPS[Math.max(0, Math.min(currentIndex, SCAN_STEPS.length - 1))];
+  const cached = progress.fromCache === true;
   return (
     <main className="jr-screen jr-scanning">
       <h1>Checking {label}</h1>
-      <ol aria-live="polite">
-        {SCAN_STEPS.map((s) => <li key={s.stage} aria-current={progress.stage === s.stage ? 'step' : undefined}>{s.label}</li>)}
+      <p className="jr-sr-only" role="status" aria-live="polite">
+        {cached ? 'Served from cache. ' : ''}{currentIndex >= SCAN_STEPS.length ? 'Finishing up.' : `Step ${currentIndex + 1} of ${SCAN_STEPS.length}: ${current?.label ?? ''}.`}
+      </p>
+      <ol className="jr-steps">
+        {SCAN_STEPS.map((s, i) => {
+          const state = i < currentIndex ? 'done' : i === currentIndex ? 'current' : 'pending';
+          return (
+            <li key={s.stage} className="jr-step" data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
+              <span aria-hidden="true">{state === 'done' ? '✓ ' : state === 'current' ? '• ' : '○ '}</span>
+              {s.label}
+              <span className="jr-sr-only">{state === 'done' ? ' (done)' : state === 'current' ? ' (in progress)' : ' (waiting)'}</span>
+              {s.stage === 'fetching-files' && progress.filesTotal ? <span className="jr-muted"> {progress.filesFetched ?? 0} / {progress.filesTotal} files</span> : null}
+            </li>
+          );
+        })}
       </ol>
-      {progress.filesTotal ? <p>{progress.filesFetched ?? 0} / {progress.filesTotal} files</p> : null}
-      <button type="button" className="jr-btn" onClick={onCancel}>Cancel</button>
+      {cached ? <p className="jr-chip">Served from cache</p> : null}
+      <p><button type="button" className="jr-btn" onClick={onCancel}>Cancel</button></p>
     </main>
   );
 }

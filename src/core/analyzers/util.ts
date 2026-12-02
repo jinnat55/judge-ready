@@ -69,3 +69,21 @@ export function param<T>(params: Record<string, unknown> | undefined, key: strin
   const v = params?.[key];
   return v === undefined ? fallback : (v as T);
 }
+
+/** [path, text] for README + prose docs at root or under docs/ (same filter as allDocsText), path-sorted. */
+export function docFiles(snapshot: RepoSnapshot): Array<[string, string]> {
+  return Object.entries(snapshot.files)
+    .filter(([p]) => {
+      const base = p.split('/').pop() ?? p;
+      if (!/\.(md|mdx|rst|txt)$/i.test(base)) return false;
+      if (/^requirements.*\.txt$/i.test(base) || /^(LICEN[CS]E|COPYING)/i.test(base)) return false;
+      return /^docs\//i.test(p) || !p.includes('/');
+    })
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/** github.com commit URL, or undefined for fixture snapshots (fixtures never carry links). */
+export function commitUrl(snapshot: RepoSnapshot, sha: string | undefined): string | undefined {
+  if (!sha || snapshot.source === 'fixture') return undefined;
+  return `https://github.com/${snapshot.repo.owner}/${snapshot.repo.repo}/commit/${sha}`;
+}

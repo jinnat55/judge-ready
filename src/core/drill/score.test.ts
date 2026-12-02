@@ -7,7 +7,7 @@ const q = (id: string, category: Question['category']): Question => ({
 });
 
 describe('scoreDrill', () => {
-  it.skip('scores, groups by category, ranks weak areas, last answer wins, unanswered = missed', () => {
+  it('scores, groups by category, ranks weak areas, last answer wins, unanswered = missed', () => {
     const qs = [q('1', 'env-vars'), q('2', 'env-vars'), q('3', 'license'), q('4', 'framework'), q('5', 'run-command')];
     const r = scoreDrill(qs, [
       { questionId: '1', chosenIndex: 1, correct: false },
@@ -22,7 +22,7 @@ describe('scoreDrill', () => {
     expect(r.weakAreas.map((w) => [w.category, w.missed])).toEqual([['env-vars', 2], ['run-command', 1]]);
     expect(r.weakAreas[0]!.label).toBe('Environment variables');
   });
-  it.skip('flags insufficient data', () => {
+  it('flags insufficient data', () => {
     expect(scoreDrill([q('1', 'license')], []).insufficientData).toBe(true);
     expect(scoreDrill([], []).score).toBe(0);
   });

@@ -4,7 +4,7 @@ import { emptyFacts } from '../facts/buildFacts';
 import { makePack, makeSnapshot } from '../testing/makeSnapshot';
 
 describe('buildDisclosureDraft', () => {
-  it.skip('empty facts -> all four sections with placeholders', () => {
+  it('empty facts -> all four sections with placeholders', () => {
     const d = buildDisclosureDraft(emptyFacts(), makeSnapshot({}), makePack());
     expect(d.sections.map((s) => s.id)).toEqual(['ai-tools', 'third-party', 'limitations', 'event-window']);
     expect(d.sections.every((s) => !s.complete)).toBe(true);
@@ -12,7 +12,7 @@ describe('buildDisclosureDraft', () => {
     expect(d.markdown).toContain('### Built during Test Hack');
     for (const p of d.placeholders) expect(d.markdown).toContain(p.token);
   });
-  it.skip('lists detected deps and AI tools', () => {
+  it('lists detected deps and AI tools', () => {
     const facts = {
       ...emptyFacts(),
       dependencies: [{ ecosystem: 'npm' as const, name: 'zod', version: '^3', dev: false, manifestPath: 'package.json' }],

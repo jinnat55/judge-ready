@@ -205,3 +205,10 @@ errors. They appear as scorecard caveats.
   until each module is implemented.
 - Toolchain uses current major versions (Vite 8, Vitest 5, TypeScript 5.9) because older Vitest releases have open
   security advisories. React stays on 18 as required.
+- `RulePack.notes?: string[]` (optional) carries plain-language pack notes (deadline, unknown start date, unverified event
+  link). The Results screen shows them under the header. The launchpad-hacks pack keeps `event.url` null and puts the
+  event page in a note labelled "unverified link; see the official Devpost page".
+- Added `redactSnapshot()` (analyzers/secrets.ts): the pipeline returns a snapshot whose file text and commit messages
+  have secret values masked and committed `.env` contents dropped. The raw snapshot stays only in the in-tab sessionStorage
+  cache so that secret detection still works on a cache hit.
+- `runCheck` accepts `fixtureDelayMs` (default 150) so tests run instantly.

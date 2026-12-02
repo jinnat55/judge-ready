@@ -1,5 +1,6 @@
 import type { AnalyzerFn, RepoSnapshot, SecretFinding } from '../types';
-import { notImplemented } from '../errors';
+import { isTestOrFixturePath } from '../github/selectKeyFiles';
+import { lineAt, outcome } from './util';
 
 export interface SecretPattern {
   id: string;
@@ -42,40 +43,138 @@ export const COMMITTED_ENV_FILE_RE = /(^|\/)\.env(\.(local|development|productio
  * Mask a secret for display. FINAL contract (tested):
  * - length <= 8: '•' repeated length (no characters revealed)
  * - otherwise: first 4 chars + '•' x 8 + ` (${length} chars)`
- * Never reveals more than 4 characters. Example: maskSecret('AKIAABCDEFGHIJKLMNOP') === 'AKIA•••••••• (20 chars)'.
- * TODO(sonnet): implement.
+ * Never reveals more than 4 characters. Example: a 20-character AWS key id becomes its first 4 characters + 8 bullets + ' (20 chars)'.
  */
 export function maskSecret(value: string): string {
-  return notImplemented(`maskSecret(len=${value.length})`);
+  if (value.length <= 8) return '•'.repeat(value.length);
+  return `${value.slice(0, 4)}${'•'.repeat(8)} (${value.length} chars)`;
+}
+
+/**
+ * Replace every secret-looking value in a piece of text with its masked form. Use before putting any source line into
+ * a snippet. Also masks secret-named query parameters and quoted values assigned to secret-named variables.
+ */
+export function redactSecrets(text: string): string {
+  let out = text;
+  for (const sp of SECRET_PATTERNS) {
+    out = out.replace(new RegExp(sp.pattern.source, sp.pattern.flags), (full: string, g1: unknown) => {
+      const value = typeof g1 === 'string' ? g1 : full;
+      return full.replace(value, maskSecret(value));
+    });
+  }
+  out = out.replace(/([?&][A-Za-z0-9_]*(?:key|token|secret|auth|password|passwd|sig)[A-Za-z0-9_]*=)[^&\s"'`)]+/gi, '$1***');
+  out = out.replace(
+    /(\b[A-Za-z0-9_]*(?:key|secret|token|password|passwd|credential)[A-Za-z0-9_]*["']?\s*[:=]\s*["'`])([^"'`\s]{6,})(["'`])/gi,
+    (_m: string, a: string, v: string, c: string) => `${a}${maskSecret(v)}${c}`,
+  );
+  return out;
 }
 
 /**
  * Scan one text file. For every pattern match (skip placeholder values) return a SecretFinding with:
  * line (1-based), maskedValue = maskSecret(value), inTestOrFixture = isTestOrFixturePath(path).
  * De-duplicate identical (patternId, line). Never put the raw value anywhere in the result.
- * TODO(sonnet): implement.
  */
 export function scanTextForSecrets(path: string, text: string): SecretFinding[] {
-  return notImplemented(`scanTextForSecrets(${path}, ${text.length})`);
+  const found: Array<SecretFinding & { order: number }> = [];
+  const spans: Array<[number, number]> = [];
+  const seen = new Set<string>();
+  const inTest = isTestOrFixturePath(path);
+  SECRET_PATTERNS.forEach((sp, order) => {
+    for (const m of text.matchAll(new RegExp(sp.pattern.source, sp.pattern.flags))) {
+      const value = m[1] ?? m[0];
+      if (PLACEHOLDER_VALUE_RE.test(value)) continue;
+      const start = (m.index ?? 0) + Math.max(0, m[0].indexOf(value));
+      const end = start + value.length;
+      if (spans.some(([a, b]) => start < b && end > a)) continue;
+      const line = lineAt(text, start);
+      const key = `${sp.id}:${line}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      spans.push([start, end]);
+      found.push({ patternId: sp.id, label: sp.label, path, line, maskedValue: maskSecret(value), severity: sp.severity, inTestOrFixture: inTest, order });
+    }
+  });
+  return found
+    .sort((a, b) => (a.line ?? 0) - (b.line ?? 0) || a.order - b.order)
+    .map(({ order: _order, ...f }) => f);
 }
 
 /**
  * All findings for the snapshot: scanTextForSecrets over every snapshot.files entry, PLUS one finding per tree blob
  * matching COMMITTED_ENV_FILE_RE (patternId 'committed-env-file', label 'Committed .env file', severity 'high',
  * maskedValue '(file contents not shown)', line undefined).
- * TODO(sonnet): implement.
  */
 export function extractSecretFindings(snapshot: RepoSnapshot): SecretFinding[] {
-  return notImplemented(`extractSecretFindings(${snapshot.repo.repo})`);
+  const out: SecretFinding[] = [];
+  for (const path of Object.keys(snapshot.files).sort()) out.push(...scanTextForSecrets(path, snapshot.files[path] ?? ''));
+  for (const e of snapshot.tree) {
+    if (e.type === 'blob' && COMMITTED_ENV_FILE_RE.test(e.path)) {
+      out.push({
+        patternId: 'committed-env-file',
+        label: 'Committed .env file',
+        path: e.path,
+        maskedValue: '(file contents not shown)',
+        severity: 'high',
+        inTestOrFixture: isTestOrFixturePath(e.path),
+      });
+    }
+  }
+  return out;
 }
 
 /**
  * Rule check ("no committed secrets").
  * - fail: any finding with severity 'high' AND !inTestOrFixture.
  * - warn: only medium findings outside tests, or any finding in tests/fixtures.
- * - pass: none. Message MUST include coverage: "Scanned N of M text files." (facts.coverage) and, on pass,
- *   "Pattern scanning can miss secrets; rotate any key that was ever committed."
+ * - pass: none. Message includes coverage ("Scanned N of M text files.").
  * Evidence: up to 10 findings, snippet = maskedValue ONLY (never the source line).
- * TODO(sonnet): implement.
  */
-export const checkSecrets: AnalyzerFn = (ctx) => notImplemented(`checkSecrets(${ctx.rule.id})`);
+export const checkSecrets: AnalyzerFn = (ctx) => {
+  const { secretsFindings: findings, coverage } = ctx.facts;
+  const cov = `Scanned ${coverage.filesScanned} of ${coverage.textFilesInTree} text files.`;
+  const evidence = findings.slice(0, 10).map((f) => ({
+    label: `${f.label} in ${f.path}${f.line ? ` line ${f.line}` : ''}${f.inTestOrFixture ? ' (test/fixture)' : ''}`,
+    path: f.path,
+    line: f.line,
+    snippet: f.maskedValue,
+  }));
+  const high = findings.filter((f) => f.severity === 'high' && !f.inTestOrFixture);
+  if (high.length > 0) {
+    return outcome.fail(
+      `${high.length} likely secret${high.length === 1 ? '' : 's'} committed (values masked). Remove and rotate them now, then purge them from git history. ${cov}`,
+      evidence,
+    );
+  }
+  if (findings.length > 0) {
+    const inTests = findings.every((f) => f.inTestOrFixture);
+    return outcome.warn(
+      inTests
+        ? `Secret-like values appear only in test or fixture files (values masked). Make sure they are fake. ${cov}`
+        : `${findings.length} possible hard-coded credential${findings.length === 1 ? '' : 's'} found (values masked). Check whether they are real. ${cov}`,
+      evidence,
+    );
+  }
+  return outcome.pass(`No committed secrets were found. ${cov} Pattern scanning can miss secrets; rotate any key that was ever committed.`);
+};
+
+/**
+ * Copy of a snapshot that is safe to hand to the UI / put in a report: every secret-looking value in file text and commit
+ * messages is masked and the contents of committed .env files are dropped. (The raw snapshot is still what analyzers and the
+ * session cache see, so detection keeps working on a cache hit.)
+ */
+export function redactSnapshot(snapshot: RepoSnapshot): RepoSnapshot {
+  const files: Record<string, string> = {};
+  for (const [path, text] of Object.entries(snapshot.files)) {
+    files[path] = COMMITTED_ENV_FILE_RE.test(path) ? '(contents hidden: committed .env file)' : redactSecrets(text);
+  }
+  return {
+    ...snapshot,
+    files,
+    commits: snapshot.commits.map((c) => ({
+      ...c,
+      message: redactSecrets(c.message),
+      trailers: c.trailers.map((t) => ({ key: t.key, value: redactSecrets(t.value) })),
+    })),
+  };
+}

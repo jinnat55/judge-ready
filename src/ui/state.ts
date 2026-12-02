@@ -42,6 +42,7 @@ export type AppAction =
   | { type: 'ANSWER'; answer: DrillAnswer }
   | { type: 'NEXT_QUESTION' }
   | { type: 'FINISH_DRILL'; result: DrillResult }
+  | { type: 'RESTART_DRILL' }
   | { type: 'BACK_TO_RESULTS' }
   | { type: 'RESET' };
 
@@ -84,6 +85,9 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, session: { ...state.session, index: Math.min(state.session.index + 1, state.session.questions.length) } };
     case 'FINISH_DRILL':
       return state.screen === 'drill' ? { ...state, session: { ...state.session, result: action.result } } : state;
+    case 'RESTART_DRILL':
+      // same questions (deterministic seed), fresh answers
+      return state.screen === 'drill' ? { ...state, session: { questions: state.session.questions, answers: [], index: 0, result: null } } : state;
     case 'BACK_TO_RESULTS':
       return state.screen === 'drill' ? { screen: 'results', report: state.report } : state;
     default:

@@ -23,18 +23,18 @@ describe('bundled rule packs (data, runs now)', () => {
 });
 
 describe('validateRulePack / getPack', () => {
-  it.skip('validates bundled packs', () => {
+  it('validates bundled packs', () => {
     for (const p of BUNDLED_PACKS) expect(() => validateRulePack(p)).not.toThrow();
     expect(getPack('launchpad-hacks').rules.length).toBeGreaterThan(5);
   });
-  it.skip('rejects unknown analyzers and duplicate ids, listing all problems', () => {
+  it('rejects unknown analyzers and duplicate ids, listing all problems', () => {
     const bad = { ...(BUNDLED_PACKS[0] as object), rules: [
       { id: 'a', title: 't', severity: 'blocker', description: 'd', whyItMatters: 'w', sourceNote: 's', analyzerId: 'nope', fixHint: 'f' },
       { id: 'a', title: 't', severity: 'fatal', description: 'd', whyItMatters: 'w', sourceNote: 's', analyzerId: 'license', fixHint: 'f' },
     ] };
     expect(() => validateRulePack(bad)).toThrow(/nope.*;.*(duplicate|fatal)/i);
   });
-  it.skip('getPack throws unknown-pack', () => {
+  it('getPack throws unknown-pack', () => {
     expect(() => getPack('missing')).toThrow(expect.objectContaining({ code: 'unknown-pack' }));
   });
 });

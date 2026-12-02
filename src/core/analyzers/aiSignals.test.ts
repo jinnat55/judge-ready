@@ -10,7 +10,7 @@ const commit = (sha: string, message: string, trailers: CommitInfo['trailers'] =
 });
 
 describe('extractAiSignals', () => {
-  it.skip('finds trailers, footers, bots and config files; de-duplicates per (tool, kind); ignores dependabot', () => {
+  it('finds trailers, footers, bots and config files; de-duplicates per (tool, kind); ignores dependabot', () => {
     const snap = makeSnapshot({ 'CLAUDE.md': '#' }, {
       tree: [{ path: 'CLAUDE.md', type: 'blob', size: 1 }, { path: '.github/copilot-instructions.md', type: 'blob', size: 1 }],
       commits: [
@@ -29,7 +29,7 @@ describe('extractAiSignals', () => {
 
 describe('checkAiSignals', () => {
   const rule = makeRule('aiSignals');
-  it.skip('always ends with the disclaimer', () => {
+  it('always ends with the disclaimer', () => {
     const none = checkAiSignals(makeCtx(makeSnapshot({}), {}, rule));
     expect(none.status).toBe('unknown');
     expect(none.message.endsWith(NO_AI_SIGNAL_DISCLAIMER)).toBe(true);

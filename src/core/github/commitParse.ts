@@ -1,5 +1,4 @@
 import type { CommitInfo, CommitTrailer } from '../types';
-import { notImplemented } from '../errors';
 
 /**
  * Parse git trailers from a commit message.
@@ -10,11 +9,21 @@ import { notImplemented } from '../errors';
  * - A message with no blank line (subject only) has no trailers.
  * - Keys keep their original casing; values are trimmed. Order preserved. Duplicates kept.
  * - Lines like "🤖 Generated with [Claude Code](...)" are NOT trailers (no "Key:" form); aiSignals handles them.
- *
- * TODO(sonnet): implement.
  */
 export function parseTrailers(message: string): CommitTrailer[] {
-  return notImplemented(`parseTrailers(${message.length} chars)`);
+  const normalised = message.replace(/\r\n?/g, '\n').replace(/\s+$/, '');
+  const paragraphs = normalised.split(/\n[ \t]*\n/);
+  if (paragraphs.length < 2) return [];
+  const last = paragraphs[paragraphs.length - 1] ?? '';
+  const lines = last.split('\n').filter((l) => l.trim() !== '');
+  if (lines.length === 0) return [];
+  const out: CommitTrailer[] = [];
+  for (const line of lines) {
+    const m = /^([A-Za-z][A-Za-z0-9-]*):\s+(.+)$/.exec(line);
+    if (!m) return [];
+    out.push({ key: m[1] as string, value: (m[2] as string).trim() });
+  }
+  return out;
 }
 
 /** Minimal shape of one item from GET /repos/{o}/{r}/commits that we read. */
@@ -33,9 +42,24 @@ export interface GitHubCommitJson {
  * - authorType: 'Bot' if author.type === 'Bot' OR login ends with '[bot]'; 'User' if author present; else 'Unknown'.
  * - missing names/emails -> ''; missing dates -> '' (never throw).
  * - trailers via parseTrailers(message).
- *
- * TODO(sonnet): implement.
  */
 export function toCommitInfo(json: GitHubCommitJson): CommitInfo {
-  return notImplemented(`toCommitInfo(${json.sha})`);
+  const commit = json.commit ?? { message: '', author: null, committer: null };
+  const message = commit.message ?? '';
+  const login = json.author?.login ?? null;
+  let authorType: CommitInfo['authorType'] = 'Unknown';
+  if (json.author) {
+    authorType = json.author.type === 'Bot' || (login?.endsWith('[bot]') ?? false) ? 'Bot' : 'User';
+  }
+  return {
+    sha: json.sha,
+    message,
+    authorName: commit.author?.name ?? '',
+    authorEmail: commit.author?.email ?? '',
+    authorLogin: login,
+    authorType,
+    authoredAt: commit.author?.date ?? '',
+    committedAt: commit.committer?.date ?? '',
+    trailers: parseTrailers(message),
+  };
 }

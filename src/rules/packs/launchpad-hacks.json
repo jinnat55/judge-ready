@@ -5,17 +5,33 @@
   "description": "Requirements from the LaunchPad Hacks rules (Hack4TodayOrg on Devpost, student-only). Four equally weighted judging criteria.",
   "event": {
     "name": "LaunchPad Hacks",
-    "url": "https://launchpad-hacks.devpost.com/",
+    "url": null,
     "host": "Hack4TodayOrg",
     "startsAt": null,
-    "endsAt": null,
+    "endsAt": "2026-12-04T22:00:00Z",
     "studentOnly": true
   },
   "judgingCriteria": [
-    { "id": "innovation", "name": "Innovation & Originality", "weight": 1 },
-    { "id": "impact", "name": "Usefulness & Impact", "weight": 1 },
-    { "id": "implementation", "name": "Implementation & Functionality", "weight": 1 },
-    { "id": "design", "name": "Design & Presentation", "weight": 1 }
+    {
+      "id": "innovation",
+      "name": "Innovation & Originality",
+      "weight": 1
+    },
+    {
+      "id": "impact",
+      "name": "Usefulness & Impact",
+      "weight": 1
+    },
+    {
+      "id": "implementation",
+      "name": "Implementation & Functionality",
+      "weight": 1
+    },
+    {
+      "id": "design",
+      "name": "Design & Presentation",
+      "weight": 1
+    }
   ],
   "verifiedAt": "2026-12-02",
   "rules": [
@@ -39,7 +55,10 @@
       "sourceNote": "LaunchPad Hacks official rules: disclose third-party libraries and resources.",
       "analyzerId": "thirdParty",
       "fixHint": "Add a 'Third-party libraries' section listing each runtime dependency and external service.",
-      "params": { "includeDev": false, "passRatio": 0.8 },
+      "params": {
+        "includeDev": false,
+        "passRatio": 0.8
+      },
       "judgeView": "see-disclosures"
     },
     {
@@ -51,7 +70,9 @@
       "sourceNote": "LaunchPad Hacks official rules: provide an accessible demo.",
       "analyzerId": "demoLink",
       "fixHint": "Put a public video (YouTube/Vimeo) or live demo link near the top of your README.",
-      "params": { "requireVideo": false },
+      "params": {
+        "requireVideo": false
+      },
       "judgeView": "find-demo"
     },
     {
@@ -106,7 +127,9 @@
       "sourceNote": "Judge-Ready recommendation (common Devpost judging practice).",
       "analyzerId": "readme",
       "fixHint": "Open the README with one paragraph: the problem, who has it, and what your project does.",
-      "params": { "minWords": 80 },
+      "params": {
+        "minWords": 80
+      },
       "judgeView": "understand-problem"
     },
     {
@@ -118,7 +141,9 @@
       "sourceNote": "Judge-Ready recommendation (not stated in LaunchPad Hacks rules).",
       "analyzerId": "license",
       "fixHint": "Add a LICENSE file (MIT is a common choice for hackathon projects).",
-      "params": { "requireOsi": true }
+      "params": {
+        "requireOsi": true
+      }
     },
     {
       "id": "env-vars-documented",
@@ -173,5 +198,10 @@
       "fixHint": "Make sure your AI disclosure names every tool that appears in your commit history.",
       "judgeView": "see-disclosures"
     }
+  ],
+  "notes": [
+    "Submission deadline: 2026-12-04 17:00 America/New_York (= 2026-12-05 04:00 Asia/Dhaka). Check the official page for the exact time zone and any extension.",
+    "Start date of the hacking window is not set in this pack, so commits are not compared against a start date. Add it to the pack when verified.",
+    "Event page: https://launchpad-hacks.devpost.com/ (unverified link; see the official Devpost page)."
   ]
 }

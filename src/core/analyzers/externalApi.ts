@@ -1,5 +1,8 @@
-import type { AnalyzerFn, ExternalApiFact, RepoSnapshot } from '../types';
-import { notImplemented } from '../errors';
+import type { AnalyzerFn, Evidence, ExternalApiFact, FileRef, RepoSnapshot } from '../types';
+import { isTestOrFixturePath } from '../github/selectKeyFiles';
+import { redactSecrets } from './secrets';
+import { mentionsName } from './thirdParty';
+import { allDocsText, lineAt, outcome, snippet } from './util';
 
 /** Call-site patterns. Group 1 (if present) = literal URL. */
 export const HTTP_CALL_PATTERNS: ReadonlyArray<{ via: ExternalApiFact['via']; pattern: RegExp }> = [
@@ -29,17 +32,135 @@ export const IGNORED_HOSTS_RE = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|example\.(c
 /**
  * Extract external API usage from fetched source files (skip *.md, tests/fixtures).
  * Group by (host ?? `dynamic:${via}`, via, sdk): one fact with all refs. Strip query strings from URLs. Sort by refs desc then host.
- * TODO(sonnet): implement.
  */
 export function extractExternalApiCalls(snapshot: RepoSnapshot): ExternalApiFact[] {
-  return notImplemented(`extractExternalApiCalls(${snapshot.repo.repo})`);
+  const groups = new Map<string, ExternalApiFact>();
+  const paths = Object.keys(snapshot.files).sort();
+  const add = (host: string | null, url: string | null, via: ExternalApiFact['via'], sdk: string | undefined, ref: FileRef): void => {
+    const key = `${host ?? `dynamic:${via}`}|${via}|${sdk ?? ''}`;
+    const existing = groups.get(key);
+    if (existing) {
+      if (existing.refs.length < 20 && !existing.refs.some((r) => r.path === ref.path && r.line === ref.line)) existing.refs.push(ref);
+      return;
+    }
+    groups.set(key, { host, url, via, ...(sdk ? { sdk } : {}), refs: [ref] });
+  };
+
+  for (const path of paths) {
+    if (!CODE_FILE_RE.test(path) || isTestOrFixturePath(path)) continue;
+    const text = snapshot.files[path] ?? '';
+    const lines = text.split('\n');
+    const refAt = (index: number): FileRef => {
+      const line = lineAt(text, index);
+      return { path, line, snippet: snippet(redactSecrets(lines[line - 1] ?? ''), 160) };
+    };
+
+    for (const { via, pattern } of HTTP_CALL_PATTERNS) {
+      for (const m of text.matchAll(new RegExp(pattern.source, pattern.flags))) {
+        const raw = m[1];
+        if (!raw) {
+          add(null, null, via, undefined, refAt(m.index ?? 0));
+          continue;
+        }
+        const parsed = parseLiteralUrl(raw);
+        if (parsed === 'ignored') continue;
+        if (parsed === null) add(null, null, via, undefined, refAt(m.index ?? 0));
+        else add(parsed.host, parsed.url, via, undefined, refAt(m.index ?? 0));
+      }
+    }
+    for (const m of text.matchAll(new RegExp(DYNAMIC_CALL_RE.source, DYNAMIC_CALL_RE.flags))) {
+      const via: ExternalApiFact['via'] = (m[1] as string).startsWith('axios') ? 'axios' : 'fetch';
+      add(null, null, via, undefined, refAt(m.index ?? 0));
+    }
+
+    const isPy = /\.py$/i.test(path);
+    const specs: Array<{ spec: string; index: number }> = [];
+    if (isPy) {
+      for (const m of text.matchAll(/^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import\b|import[ \t]+([\w.]+(?:[ \t]*,[ \t]*[\w.]+)*))/gm)) {
+        if (m[1]) specs.push({ spec: m[1], index: m.index ?? 0 });
+        else for (const part of (m[2] as string).split(',')) specs.push({ spec: part.trim(), index: m.index ?? 0 });
+      }
+    } else if (!/\.ipynb$/i.test(path)) {
+      for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g)) specs.push({ spec: m[1] as string, index: m.index ?? 0 });
+    }
+    for (const { spec, index } of specs) {
+      const key = Object.keys(SDK_HOSTS).find((k) => {
+        if (isPy && k === 'ai') return false;
+        const sep = isPy ? '.' : '/';
+        return spec === k || spec.startsWith(`${k}${sep}`);
+      });
+      if (key) add(SDK_HOSTS[key] as string, null, 'sdk', key, refAt(index));
+    }
+  }
+
+  return [...groups.values()].sort(
+    (a, b) => b.refs.length - a.refs.length || (a.host ?? '~') .localeCompare(b.host ?? '~') || a.via.localeCompare(b.via),
+  );
+}
+
+const CODE_FILE_RE = /\.(js|jsx|mjs|cjs|ts|tsx|vue|svelte|astro|html|py|ipynb|rb|go|rs|java|kt|swift|php|cs|dart|sh)$/i;
+
+/** Literal URL -> { host, url without query/fragment }; null when the host itself is dynamic; 'ignored' for local/schema hosts. */
+function parseLiteralUrl(raw: string): { host: string; url: string } | null | 'ignored' {
+  const noQuery = raw.split(/[?#]/)[0] as string;
+  const authority = /^[a-z]+:\/\/([^/]*)/i.exec(noQuery)?.[1] ?? '';
+  if (authority.includes('$') || authority.includes('{')) return null;
+  const cut = noQuery.indexOf('${');
+  const url = (cut === -1 ? noQuery : noQuery.slice(0, cut)).replace(/[.,;)]+$/, '');
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  if (IGNORED_HOSTS_RE.test(host)) return 'ignored';
+  return { host, url };
+}
+
+const HOST_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  'generativelanguage.googleapis.com': ['Gemini', 'Google AI'],
+  'firebaseio.com': ['Firebase'],
+  'api.anthropic.com': ['Claude', 'Anthropic'],
+  'api-inference.huggingface.co': ['Hugging Face'],
+  'huggingface.co': ['Hugging Face'],
+  'mongodb.net': ['MongoDB'],
+};
+
+function hostMentioned(docs: string, f: ExternalApiFact): boolean {
+  if (!f.host) return true;
+  if (docs.toLowerCase().includes(f.host)) return true;
+  if (f.sdk && mentionsName(docs, f.sdk)) return true;
+  const labels = f.host.split('.');
+  const core = labels.length >= 2 ? (labels[labels.length - 2] as string) : f.host;
+  if (core.length >= 4 && mentionsName(docs, core)) return true;
+  return (HOST_ALIASES[f.host] ?? []).some((a) => mentionsName(docs, a));
 }
 
 /**
  * Check ("external services are disclosed"). Informational in packs.
- * - pass: no external calls, or every non-null host (or its SDK name) is mentioned in allDocsText.
+ * - pass: no external calls, or every non-null host (or its SDK name) is mentioned in the docs.
  * - warn: some hosts/SDKs never mentioned (list them).
- * Evidence: one per fact (first ref).
- * TODO(sonnet): implement.
  */
-export const checkExternalApi: AnalyzerFn = (ctx) => notImplemented(`checkExternalApi(${ctx.rule.id})`);
+export const checkExternalApi: AnalyzerFn = (ctx) => {
+  const calls = ctx.facts.externalApiCalls;
+  const known = calls.filter((c) => c.host !== null);
+  const dynamic = calls.filter((c) => c.host === null);
+  if (calls.length === 0) return outcome.pass('No calls to external services were found in the code that was read.');
+  const docs = allDocsText(ctx.snapshot);
+  const missing = known.filter((c) => !hostMentioned(docs, c));
+  const toEvidence = (c: ExternalApiFact): Evidence => ({
+    label: `${c.sdk ? `${c.sdk} SDK` : c.host ?? 'dynamic URL'} via ${c.via}`,
+    path: c.refs[0]?.path,
+    line: c.refs[0]?.line,
+    snippet: c.refs[0]?.snippet,
+  });
+  const dynNote = dynamic.length > 0 ? ` ${dynamic.length} call${dynamic.length === 1 ? ' uses a' : 's use'} dynamic URL${dynamic.length === 1 ? '' : 's'} and could not be matched to a service.` : '';
+  if (missing.length === 0) {
+    return outcome.pass(`${known.length} external service${known.length === 1 ? ' is' : 's are'} named in the README or docs.${dynNote}`, calls.slice(0, 10).map(toEvidence));
+  }
+  const names = missing.slice(0, 5).map((c) => c.sdk ?? c.host).join(', ');
+  return outcome.warn(
+    `The code calls external services that the README does not mention: ${names}${missing.length > 5 ? ', ...' : ''}. Judges should know what leaves your app.${dynNote}`,
+    missing.slice(0, 10).map(toEvidence),
+  );
+};

@@ -1,5 +1,7 @@
-import type { AnalyzerFn, FrameworkCategory, FrameworkInfo, PackageManager, RepoSnapshot, Dependency } from '../types';
-import { notImplemented } from '../errors';
+import type { AnalyzerFn, Dependency, FileRef, FrameworkCategory, FrameworkFact, FrameworkInfo, PackageManager, RepoSnapshot } from '../types';
+import { EXCLUDED_DIRS } from '../github/selectKeyFiles';
+import { mentionsName, parseTomlLite } from './thirdParty';
+import { outcome, readmeText } from './util';
 
 /**
  * Dependency/file signals -> framework. FINAL data; first matching entry in this order defines `primary`
@@ -56,19 +58,57 @@ export const PACKAGE_MANAGER_FILES: ReadonlyArray<{ pm: PackageManager; file: Re
 /**
  * Detect frameworks from dependencies (dev included) + tree file names. primary = first non-build-tool match
  * in FRAMEWORK_SIGNALS order; buildTool = first build-tool match. Evidence = manifestPath / matching file.
- * TODO(sonnet): implement.
  */
 export function extractFramework(snapshot: RepoSnapshot, dependencies: readonly Dependency[]): FrameworkInfo {
-  return notImplemented(`extractFramework(${snapshot.repo.repo}, ${dependencies.length})`);
+  const treePaths = livePaths(snapshot);
+  const all: FrameworkFact[] = [];
+  for (const sig of FRAMEWORK_SIGNALS) {
+    const evidence: FileRef[] = [];
+    if (sig.deps) {
+      for (const d of dependencies) {
+        if (sig.deps.includes(d.name) && !evidence.some((e) => e.path === d.manifestPath)) evidence.push({ path: d.manifestPath });
+      }
+    }
+    if (sig.files) {
+      const re = sig.files;
+      for (const p of treePaths) {
+        const parts = p.split('/');
+        const base = parts[parts.length - 1] as string;
+        if ((re.test(p) || (parts.length <= 3 && re.test(base))) && !evidence.some((e) => e.path === p)) evidence.push({ path: p });
+      }
+    }
+    if (evidence.length > 0) all.push({ name: sig.name, category: sig.category, evidence: evidence.slice(0, 5) });
+  }
+  const primary = all.find((f) => f.category !== 'build-tool') ?? null;
+  const buildTool = all.find((f) => f.category === 'build-tool') ?? null;
+  return { primary, buildTool, all };
+}
+
+function livePaths(snapshot: RepoSnapshot): string[] {
+  const paths = new Set<string>();
+  for (const e of snapshot.tree) if (e.type === 'blob') paths.add(e.path);
+  for (const p of Object.keys(snapshot.files)) paths.add(p);
+  return [...paths].filter((p) => !p.split('/').slice(0, -1).some((s) => EXCLUDED_DIRS.includes(s)));
 }
 
 /**
  * Package managers from PACKAGE_MANAGER_FILES over the tree. If package.json exists with no lockfile -> 'npm'.
  * If pyproject.toml exists with [tool.poetry] -> 'poetry'. De-duplicated.
- * TODO(sonnet): implement.
  */
 export function extractPackageManagers(snapshot: RepoSnapshot): PackageManager[] {
-  return notImplemented(`extractPackageManagers(${snapshot.repo.repo})`);
+  const paths = livePaths(snapshot);
+  const found = new Set<PackageManager>();
+  for (const { pm, file } of PACKAGE_MANAGER_FILES) {
+    if (paths.some((p) => file.test(p))) found.add(pm);
+  }
+  const hasPackageJson = paths.some((p) => /(^|\/)package\.json$/.test(p));
+  if (hasPackageJson && !['pnpm', 'yarn', 'bun', 'npm'].some((pm) => found.has(pm as PackageManager))) found.add('npm');
+  const pyproject = snapshot.files['pyproject.toml'];
+  if (pyproject) {
+    const toml = parseTomlLite(pyproject);
+    if (Object.keys(toml).some((t) => t === 'tool.poetry' || t.startsWith('tool.poetry.'))) found.add('poetry');
+  }
+  return PACKAGE_MANAGER_FILES.map((x) => x.pm).filter((pm, i, a) => a.indexOf(pm) === i && found.has(pm));
 }
 
 /**
@@ -76,6 +116,17 @@ export function extractPackageManagers(snapshot: RepoSnapshot): PackageManager[]
  * - pass: primary framework detected and named in README.
  * - warn: detected but not named in README.
  * - unknown: nothing detected.
- * TODO(sonnet): implement.
  */
-export const checkFramework: AnalyzerFn = (ctx) => notImplemented(`checkFramework(${ctx.rule.id})`);
+export const checkFramework: AnalyzerFn = (ctx) => {
+  const { facts, snapshot } = ctx;
+  const subject = facts.framework.primary ?? facts.framework.buildTool;
+  if (!subject) {
+    return outcome.unknown('No known framework was detected from the manifests that were read, so this cannot be checked.');
+  }
+  const evidence = subject.evidence.map((e) => ({ label: e.path, path: e.path }));
+  const text = readmeText(snapshot, facts);
+  if (text && mentionsName(text, subject.name)) {
+    return outcome.pass(`${subject.name} is detected and named in the README.`, evidence);
+  }
+  return outcome.warn(`${subject.name} is detected in the repository, but the README does not name it. Say what the project is built with.`, evidence);
+};

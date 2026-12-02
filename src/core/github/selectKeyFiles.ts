@@ -1,5 +1,4 @@
 import type { TreeEntry } from '../types';
-import { notImplemented } from '../errors';
 
 /**
  * Text-file extensions we may fetch and scan. Anything else (images, fonts, archives, lockfiles) is never fetched.
@@ -49,22 +48,139 @@ export const EXCLUDED_BASENAMES: readonly string[] = [
  *  9. Test/fixture source files last (only if space remains).
  *
  * @returns `{ paths, truncated }` where truncated=true if eligible files were left out because of `max`.
- * TODO(sonnet): implement.
  */
 export function selectKeyFiles(
   tree: readonly TreeEntry[],
   opts: { max: number; maxBytes: number },
 ): { paths: string[]; truncated: boolean } {
-  return notImplemented(`selectKeyFiles(${tree.length} entries, max=${opts.max})`);
+  const eligible = tree.filter(
+    (e) => e.type === 'blob' && (e.size === undefined || e.size <= opts.maxBytes) && isTextPath(e.path),
+  );
+  const sizeOf = new Map<string, number>();
+  for (const e of eligible) sizeOf.set(e.path, e.size ?? 0);
+  const all = eligible.map((e) => e.path);
+  const seen = new Set<string>();
+  const ordered: string[] = [];
+  const add = (p: string): void => {
+    if (!seen.has(p)) {
+      seen.add(p);
+      ordered.push(p);
+    }
+  };
+  const base = (p: string): string => p.slice(p.lastIndexOf('/') + 1);
+  const depth = (p: string): number => p.split('/').length;
+  const byShallowThenPath = (a: string, b: string): number => depth(a) - depth(b) || (a < b ? -1 : a > b ? 1 : 0);
+  const root = (p: string): boolean => !p.includes('/');
+  /** Add every path matching `re`, in order of the patterns given, shallow first. */
+  const addMatching = (res: RegExp[], only?: (p: string) => boolean): void => {
+    for (const re of res) {
+      all
+        .filter((p) => re.test(p) && (!only || only(p)))
+        .sort(byShallowThenPath)
+        .forEach(add);
+    }
+  };
+
+  // 1. Root README (first of the listed names)
+  for (const n of ['readme.md', 'readme.mdx', 'readme.rst', 'readme.txt', 'readme']) {
+    const hit = all.filter((p) => root(p) && p.toLowerCase() === n).sort()[0];
+    if (hit) {
+      add(hit);
+      break;
+    }
+  }
+  // 2. Root license (first match only)
+  const lic = all.filter((p) => root(p) && /^(license|licence|copying)/i.test(p)).sort()[0];
+  if (lic) add(lic);
+  // 3. Root manifests
+  for (const n of ['package.json', 'requirements.txt', 'pyproject.toml', 'pipfile', 'setup.py', 'setup.cfg', 'environment.yml']) {
+    all.filter((p) => root(p) && p.toLowerCase() === n).sort().forEach(add);
+  }
+  // 4. Env templates and committed env files
+  for (const n of ['.env.example', '.env.sample', '.env.template', '.env', '.env.local', '.env.production']) {
+    all.filter((p) => root(p) && p.toLowerCase() === n).sort().forEach(add);
+  }
+  // 5. AI config / disclosure docs
+  for (const n of ['claude.md', 'agents.md', 'gemini.md', '.cursorrules', '.windsurfrules', '.github/copilot-instructions.md']) {
+    all.filter((p) => p.toLowerCase() === n).sort().forEach(add);
+  }
+  all
+    .filter((p) => /\.md$/i.test(p) && (root(p) || /^docs\/[^/]+$/i.test(p)) && /(ai|disclos|depend|third|credit|limitation|acknowledg)/i.test(base(p)))
+    .sort(byShallowThenPath)
+    .forEach(add);
+  // 6. Entry / config candidates
+  const entryPatterns: RegExp[] = [
+    /^index\.html$/i,
+    /^public\/index\.html$/i,
+    /^src\/main\.[^/]+$/,
+    /^src\/index\.[^/]+$/,
+    /^src\/App\.[^/]+$/,
+    /^app\/page\.[^/]+$/,
+    /^pages\/index\.[^/]+$/,
+    /^main\.py$/,
+    /^app\.py$/,
+    /^manage\.py$/,
+    /^server\.[^/]+$/,
+    /^index\.js$/,
+    /^index\.ts$/,
+    /^dockerfile$/i,
+    /^procfile$/i,
+    /^makefile$/i,
+    /^vite\.config\.[^/]+$/,
+    /^next\.config\.[^/]+$/,
+    /^streamlit_app\.py$/,
+  ];
+  addMatching(entryPatterns);
+  // 7. Monorepo manifests, depth <= 2
+  const mono = '(?:apps|packages|frontend|backend|client|server|web|api)';
+  addMatching([
+    new RegExp(`^${mono}/package\\.json$`),
+    new RegExp(`^${mono}/(?:requirements\\.txt|pyproject\\.toml)$`),
+    new RegExp(`^${mono}/[^/]+/package\\.json$`),
+    new RegExp(`^${mono}/[^/]+/(?:requirements\\.txt|pyproject\\.toml)$`),
+  ]);
+  // 8 + 9. Remaining source files, tests last
+  const isSource = (p: string): boolean => /\.(js|jsx|mjs|cjs|ts|tsx|vue|svelte|py)$/i.test(p);
+  const hot = /(api|service|client|config|server|lib|util|hook|store)/i;
+  const rank = (a: string, b: string): number =>
+    Number(hot.test(b)) - Number(hot.test(a)) ||
+    depth(a) - depth(b) ||
+    (sizeOf.get(a) ?? 0) - (sizeOf.get(b) ?? 0) ||
+    (a < b ? -1 : a > b ? 1 : 0);
+  const sources = all.filter((p) => isSource(p) && !seen.has(p));
+  sources.filter((p) => !isTestOrFixturePath(p)).sort(rank).forEach(add);
+  sources.filter((p) => isTestOrFixturePath(p)).sort(rank).forEach(add);
+
+  const max = Math.max(0, opts.max);
+  return { paths: ordered.slice(0, max), truncated: ordered.length > max };
 }
 
-/** True if a path is eligible text per the rules above (shared with facts.coverage). TODO(sonnet): implement. */
+const TEXT_EXT_SET = new Set(TEXT_EXTENSIONS);
+const TEXT_BASE_SET = new Set(TEXT_BASENAMES.map((b) => b.toLowerCase()));
+const EXCLUDED_DIR_SET = new Set(EXCLUDED_DIRS);
+const EXCLUDED_BASE_SET = new Set(EXCLUDED_BASENAMES.map((b) => b.toLowerCase()));
+
+/** True if a path is eligible text per the rules above (shared with facts.coverage). */
 export function isTextPath(path: string): boolean {
-  return notImplemented(`isTextPath(${path})`);
+  const segs = path.split('/');
+  const name = segs[segs.length - 1] ?? '';
+  if (name === '') return false;
+  if (segs.slice(0, -1).some((s) => EXCLUDED_DIR_SET.has(s))) return false;
+  const lower = name.toLowerCase();
+  if (EXCLUDED_BASE_SET.has(lower)) return false;
+  if (lower.endsWith('.min.js') || lower.endsWith('.min.css') || lower.endsWith('.map')) return false;
+  if (TEXT_BASE_SET.has(lower)) return true;
+  if (/^\.env(\..+)?$/.test(lower)) return true;
+  if (/^(license|licence|copying)([-._].*)?$/.test(lower)) return true;
+  const dot = lower.lastIndexOf('.');
+  if (dot <= 0) return false;
+  return TEXT_EXT_SET.has(lower.slice(dot + 1));
 }
 
-/** True if path looks like test/fixture/example data (used by secrets.inTestOrFixture). TODO(sonnet): implement. */
+/** True if path looks like test/fixture/example data (used by secrets.inTestOrFixture). */
 export function isTestOrFixturePath(path: string): boolean {
-  // Must match: tests/, test/, __tests__/, __fixtures__/, fixtures/, examples/, e2e/, *.test.*, *.spec.*
-  return notImplemented(`isTestOrFixturePath(${path})`);
+  return (
+    /(^|\/)(tests?|__tests__|__fixtures__|fixtures?|examples?|e2e|cypress)\//i.test(path) ||
+    /\.(test|spec)\.[a-z0-9]+$/i.test(path)
+  );
 }

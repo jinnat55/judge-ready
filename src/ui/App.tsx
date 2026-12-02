@@ -1,5 +1,5 @@
-import { useCallback, useReducer, useRef } from 'react';
-import { appReducer, initialState } from './state';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { appReducer, initialState, type AppState } from './state';
 import { LandingScreen } from './screens/LandingScreen';
 import { ScanningScreen } from './screens/ScanningScreen';
 import { ResultsScreen } from './screens/ResultsScreen';
@@ -16,8 +16,8 @@ import type { CheckInput } from '../core/types';
 /**
  * Root component: owns the state machine and the only side effects (scan, drill generation/scoring).
  * The GitHub token lives ONLY in `tokenRef` while a scan runs and is cleared afterwards.
- * TODO(sonnet): focus management on screen change (move focus to the new screen's <h1>), document.title per screen,
- * "Check again" reuse of last input (token must be re-entered; never kept).
+ * On every screen change (and every drill question) focus moves to the new <h1> and document.title is updated.
+ * "Check again" reuses the last input (the token must be re-entered; it is never kept).
  */
 export function App() {
   const [state, dispatch] = useReducer(appReducer, initialState);
@@ -40,6 +40,18 @@ export function App() {
       .finally(() => { tokenRef.current = undefined; });
   }, []);
 
+  const focusKey =
+    state.screen === 'drill' ? `drill:${state.session.result ? 'result' : state.session.index}` : state.screen === 'landing' ? `landing:${state.error?.code ?? ''}` : state.screen;
+  useEffect(() => {
+    document.title = titleFor(state);
+    const h1 = document.querySelector<HTMLElement>('main h1');
+    if (h1) {
+      h1.tabIndex = -1;
+      h1.focus({ preventScroll: false });
+    }
+    // re-run only when the screen or question changes (not on every progress tick)
+  }, [focusKey]);
+
   switch (state.screen) {
     case 'landing':
       return (
@@ -60,7 +72,25 @@ export function App() {
           onAnswer={(answer) => dispatch({ type: 'ANSWER', answer })}
           onNext={() => dispatch({ type: 'NEXT_QUESTION' })}
           onFinish={() => dispatch({ type: 'FINISH_DRILL', result: scoreDrill(state.session.questions, state.session.answers) })}
-          onBack={() => dispatch({ type: 'BACK_TO_RESULTS' })} />
+          onBack={() => dispatch({ type: 'BACK_TO_RESULTS' })}
+          onRetry={() => dispatch({ type: 'RESTART_DRILL' })} />
       );
+  }
+}
+
+const BASE_TITLE = 'Judge-Ready';
+
+function titleFor(state: AppState): string {
+  switch (state.screen) {
+    case 'landing':
+      return `${BASE_TITLE}: see your repo through a judge's eyes`;
+    case 'scanning':
+      return `Checking ${state.input.kind === 'url' ? 'repository' : 'sample'}... | ${BASE_TITLE}`;
+    case 'results':
+      return `Results for ${state.report.snapshot.repo.owner}/${state.report.snapshot.repo.repo} | ${BASE_TITLE}`;
+    case 'drill':
+      return state.session.result
+        ? `Comprehension score | ${BASE_TITLE}`
+        : `Question ${Math.min(state.session.index + 1, Math.max(1, state.session.questions.length))} of ${state.session.questions.length} | ${BASE_TITLE}`;
   }
 }

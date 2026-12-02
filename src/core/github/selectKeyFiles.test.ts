@@ -23,7 +23,7 @@ describe('selectKeyFiles', () => {
     { path: 'src', type: 'tree' },
   ];
 
-  it.skip('orders by tier and excludes ineligible files', () => {
+  it('orders by tier and excludes ineligible files', () => {
     const { paths, truncated } = selectKeyFiles(tree, { max: 25, maxBytes: 200_000 });
     expect(paths).toEqual([
       'README.md', 'LICENSE', 'package.json', '.env.example', 'CLAUDE.md',
@@ -32,13 +32,13 @@ describe('selectKeyFiles', () => {
     expect(truncated).toBe(false);
   });
 
-  it.skip('respects max and reports truncation', () => {
+  it('respects max and reports truncation', () => {
     const { paths, truncated } = selectKeyFiles(tree, { max: 3, maxBytes: 200_000 });
     expect(paths).toEqual(['README.md', 'LICENSE', 'package.json']);
     expect(truncated).toBe(true);
   });
 
-  it.skip('finds monorepo manifests', () => {
+  it('finds monorepo manifests', () => {
     const { paths } = selectKeyFiles([blob('apps/web/package.json'), blob('packages/ui/package.json'), blob('deep/a/b/package.json')], { max: 25, maxBytes: 200_000 });
     expect(paths).toContain('apps/web/package.json');
     expect(paths).toContain('packages/ui/package.json');
@@ -47,14 +47,14 @@ describe('selectKeyFiles', () => {
 });
 
 describe('path helpers', () => {
-  it.skip('isTextPath', () => {
+  it('isTextPath', () => {
     expect(isTextPath('src/a.ts')).toBe(true);
     expect(isTextPath('Dockerfile')).toBe(true);
     expect(isTextPath('img/a.png')).toBe(false);
     expect(isTextPath('node_modules/x/a.js')).toBe(false);
     expect(isTextPath('dist/a.min.js')).toBe(false);
   });
-  it.skip('isTestOrFixturePath', () => {
+  it('isTestOrFixturePath', () => {
     expect(isTestOrFixturePath('src/core/fixtures/sample.json')).toBe(true);
     expect(isTestOrFixturePath('src/a.test.ts')).toBe(true);
     expect(isTestOrFixturePath('examples/demo.py')).toBe(true);

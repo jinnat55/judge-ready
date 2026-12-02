@@ -3,7 +3,7 @@ import { checkExternalApi, extractExternalApiCalls } from './externalApi';
 import { makeCtx, makeRule, makeSnapshot } from '../testing/makeSnapshot';
 
 describe('extractExternalApiCalls', () => {
-  it.skip('finds literal URLs, SDK imports and dynamic calls; strips query strings; skips localhost', () => {
+  it('finds literal URLs, SDK imports and dynamic calls; strips query strings; skips localhost', () => {
     const snap = makeSnapshot({
       'src/w.ts': 'fetch(`https://api.open-meteo.com/v1/forecast?lat=${a}`)\nfetch("http://localhost:3000/x")\nfetch(url)',
       'src/ai.ts': "import OpenAI from 'openai';",
@@ -17,7 +17,7 @@ describe('extractExternalApiCalls', () => {
 });
 
 describe('checkExternalApi', () => {
-  it.skip('warn when a host is never mentioned in docs', () => {
+  it('warn when a host is never mentioned in docs', () => {
     const snap = makeSnapshot({ 'README.md': '# x' });
     const out = checkExternalApi(makeCtx(snap, { readmePath: 'README.md', externalApiCalls: [{ host: 'api.stripe.com', url: null, via: 'sdk', sdk: 'stripe', refs: [{ path: 'a.ts', line: 1 }] }] }, makeRule('externalApi')));
     expect(out.status).toBe('warn');

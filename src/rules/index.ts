@@ -1,5 +1,6 @@
 import type { RulePack } from '../core/types';
-import { notImplemented } from '../core/errors';
+import { JudgeReadyError } from '../core/errors';
+import { validateRulePack } from '../core/rules/engine';
 import launchpadHacks from './packs/launchpad-hacks.json';
 import genericDevpost from './packs/generic-devpost.json';
 
@@ -20,8 +21,14 @@ export const PACK_OPTIONS: ReadonlyArray<{ id: string; name: string; description
 /**
  * Return the validated pack by id.
  * @throws JudgeReadyError('unknown-pack') if missing; ('invalid-pack') via validateRulePack.
- * TODO(sonnet): implement (find in BUNDLED_PACKS by `id`, then validateRulePack). Memoise per id.
  */
+const packCache = new Map<string, RulePack>();
 export function getPack(id: string): RulePack {
-  return notImplemented(`getPack(${id})`);
+  const cached = packCache.get(id);
+  if (cached) return cached;
+  const raw = BUNDLED_PACKS.find((p) => typeof p === 'object' && p !== null && (p as { id?: unknown }).id === id);
+  if (!raw) throw new JudgeReadyError('unknown-pack', `No rule pack with id "${id}".`);
+  const pack = validateRulePack(raw);
+  packCache.set(id, pack);
+  return pack;
 }
