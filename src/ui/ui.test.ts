@@ -147,7 +147,7 @@ describe('screens (server-rendered markup)', () => {
     expect(answered).toContain('Your answer (incorrect)');
     expect(answered).toContain('Correct answer');
     expect(answered).toContain('Next question');
-    expect(answered).toContain(q.explanation.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'));
+    expect(answered).toContain(q.explanation.replace(/`/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'));
 
     const result = scoreDrill(questions, questions.map((x) => ({ questionId: x.id, chosenIndex: x.correctIndex, correct: true })));
     const done = renderToStaticMarkup(h(DrillScreen, { ...props, onRetry: noop, session: { ...base, index: questions.length, result } }));

@@ -205,7 +205,7 @@ function QuestionView({ report, top, q, index, total, answers, questions, answer
             {answered ? (
               <>
                 <p className="jr-feedback__verdict"><strong>{correct ? 'Correct.' : 'Not quite.'}</strong> {!correct ? `The answer is "${q.options[q.correctIndex]}".` : null}</p>
-                <p>{q.explanation}</p>
+                <p>{withInlineCode(q.explanation)}</p>
                 <EvidenceLinks report={report} refs={q.evidence} label={correct ? 'Where this comes from' : 'Open this file to review'} />
               </>
             ) : null}
@@ -222,6 +222,11 @@ function QuestionView({ report, top, q, index, total, answers, questions, answer
       <p className="jr-help jr-drill-note">{DRILL_HONESTY_NOTE}</p>
     </main>
   );
+}
+
+/** Renders `backtick` spans in generated explanations as <code> instead of showing raw backticks. */
+function withInlineCode(text: string): React.ReactNode[] {
+  return text.split(/(`[^`]+`)/g).map((part, i) => (/^`[^`]+`$/.test(part) ? <code key={i}>{part.slice(1, -1)}</code> : part));
 }
 
 function EvidenceLinks({ report, refs, label = 'Files to open' }: { report: CheckReport; refs: readonly FileRef[]; label?: string }) {
