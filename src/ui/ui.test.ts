@@ -48,11 +48,6 @@ describe('components (server-rendered markup)', () => {
     expect(html).toContain('<details');
     expect(html).toContain('Fail');
     expect(html).not.toContain('q7Rk2LmZ9vX4pT8wB3nC6yH1');
-    const live = await runCheck(
-      { kind: 'url', url: 'https://github.com/example-team/trail-buddy', packId: 'launchpad-hacks' },
-      { fetchImpl: undefined, fixtureDelayMs: 0 },
-    ).catch(() => null);
-    expect(live === null || live.snapshot.source !== 'fixture').toBe(true); // network is not reachable from tests; any outcome is fine
   });
 
   it('JudgeView renders four tiles with icon + word', async () => {

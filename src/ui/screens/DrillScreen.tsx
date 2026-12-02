@@ -170,9 +170,10 @@ function QuestionView({ report, top, q, index, total, answers, questions, answer
             <span className="jr-chip jr-chip--quiet">Difficulty: {q.difficulty}</span>
           </p>
           <h1 id="q-prompt" className="jr-qcard__prompt">{q.prompt}</h1>
-          {sources.length > 0 ? (
-            <p className="jr-qcard__source"><Icon name="file" />Source: {sources.map((p, i) => <span key={p}>{i > 0 ? ', ' : ''}<code>{p}</code></span>)}</p>
-          ) : null}
+          <p className="jr-qcard__source">
+            <Icon name="file" />Source:{' '}
+            {sources.length > 0 ? sources.map((p, i) => <span key={p}>{i > 0 ? ', ' : ''}<code>{p}</code></span>) : <span>the repository file tree</span>}
+          </p>
           <div role="radiogroup" aria-labelledby="q-prompt" className="jr-options" onKeyDown={onKeyDown}>
             {q.options.map((o, i) => {
               const isChosen = answered && answer.chosenIndex === i;

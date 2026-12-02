@@ -240,9 +240,14 @@ function buildToolCandidates(facts: RepoFacts): Candidate[] {
 }
 
 /* -- package manager -- */
+const JS_MANAGERS = new Set(['npm', 'yarn', 'pnpm', 'bun']);
+
 function packageManagerCandidates(facts: RepoFacts, env: Env): Candidate[] {
   const pm = facts.packageManagers[0];
   if (!pm) return [];
+  // Two lockfiles from different managers (package-lock.json + yarn.lock): the repo itself is ambiguous, so do not ask.
+  const provenManagers = PACKAGE_MANAGER_FILES.filter((x) => [...env.treePaths].some((p) => x.file.test(p))).map((x) => x.pm);
+  if (new Set(provenManagers.filter((m) => JS_MANAGERS.has(m))).size > 1) return [];
   const spec = PACKAGE_MANAGER_FILES.find((x) => x.pm === pm);
   const proof = spec ? [...env.treePaths].sort().find((p) => spec.file.test(p)) : undefined;
   if (!proof) return []; // only ask when a lockfile or manifest proves it (an inferred npm is not proof)
@@ -278,7 +283,9 @@ function dependencyCandidates(facts: RepoFacts): Candidate[] {
     const core = (n.split('/').pop() ?? n).toLowerCase().replace(/[^a-z0-9]/g, '').replace(/js$/, '');
     return core.length > 1 && purpose.includes(core);
   };
-  const candidates = names.filter((n) => DEP_PURPOSES[n] && !CONFUSABLE_DEPS.has(n) && !leaks(n)).slice(0, MAX_PER_CATEGORY);
+  // a purpose shared by two repo deps (axios + ky) has two right answers: never ask it
+  const sharedPurpose = (n: string): boolean => names.some((o) => o !== n && DEP_PURPOSES[o] !== undefined && DEP_PURPOSES[o] === DEP_PURPOSES[n]);
+  const candidates = names.filter((n) => DEP_PURPOSES[n] && !CONFUSABLE_DEPS.has(n) && !leaks(n) && !sharedPurpose(n)).slice(0, MAX_PER_CATEGORY);
   return candidates.map((name): Candidate => {
     const purpose = DEP_PURPOSES[name] as string;
     const dep = runtime.find((d) => d.name === name) as (typeof runtime)[number];
@@ -289,7 +296,9 @@ function dependencyCandidates(facts: RepoFacts): Candidate[] {
       const mine = tokens(name);
       return !tokens(d).some((t) => mine.includes(t) || purpose.toLowerCase().includes(t));
     };
-    const repoPool = names.filter(okDistractor);
+    // Only deps with a KNOWN, different purpose may be repo distractors: an unknown dep could do the same job
+    // (e.g. ky or got next to axios), which would make the question ambiguous.
+    const repoPool = names.filter((d) => DEP_PURPOSES[d] !== undefined && okDistractor(d));
     const genericPool = GENERIC_POOLS['dependency-purpose'].filter(okDistractor);
     return {
       category: 'dependency-purpose',
@@ -428,7 +437,9 @@ function normaliseCmd(c: string): string {
 
 function runCommandCandidates(facts: RepoFacts, env: Env): Candidate[] {
   const cmds = facts.runCommands;
+  const readmeDevStart = cmds.find((c) => c.source === 'readme' && /^(npm|yarn|pnpm|bun) (run )?(dev|start)\b/.test(c.command.trim()));
   const pick =
+    readmeDevStart ??
     cmds.find((c) => c.source === 'package-script' && c.scriptName === 'dev') ??
     cmds.find((c) => c.source === 'package-script' && c.scriptName === 'start') ??
     cmds.find((c) => c.source !== 'package-script' && !NON_START_RE.test(c.command) && /\b(dev|start|serve)\b|streamlit run|flask run|uvicorn|gunicorn|python3? \S+|node \S+|docker(-| )compose up|make \w+/i.test(c.command));

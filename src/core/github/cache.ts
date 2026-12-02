@@ -12,7 +12,7 @@ export interface KeyValueStore {
  * Snapshot cache keyed by repo + sha, so "Check again" costs 2 API requests instead of 3.
  *
  * PRIVACY: the default store is an in-memory Map that lives only in this browser tab's JavaScript memory.
- * Nothing is written to sessionStorage, localStorage, cookies or IndexedDB, so file contents never touch disk and are
+ * Nothing is written to session storage, local storage, cookies or IndexedDB, so file contents never touch disk and are
  * gone when the tab is closed or reloaded. `clearSnapshotCache()` empties it at once (the "Clear cache" button).
  *
  * - key = `${CACHE_PREFIX}${owner.toLowerCase()}/${repo.toLowerCase()}@${sha}`

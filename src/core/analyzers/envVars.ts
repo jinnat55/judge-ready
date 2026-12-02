@@ -79,7 +79,7 @@ export const checkEnvVars: AnalyzerFn = (ctx) => {
   }));
   const names = missing.slice(0, 6).map((v) => v.name).join(', ');
   return outcome.warn(
-    `${missing.length} of ${vars.length} environment variables are read by the code but not documented: ${names}${missing.length > 6 ? ', ...' : ''}. Add them to .env.example (names only) or the README.`,
+    `${missing.length} of ${vars.length} environment variable${vars.length === 1 ? ' is' : 's are'} read by the code but not documented: ${names}${missing.length > 6 ? ', ...' : ''}. Add them to .env.example (names only) or the README.`,
     evidence,
   );
 };

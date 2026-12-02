@@ -292,7 +292,7 @@ export const checkThirdParty: AnalyzerFn = (ctx) => {
   const missing = deps.filter((d) => !mentionsName(docs, d.name));
   const ratio = mentioned.length / deps.length;
   const evidence = missing.slice(0, 10).map((d) => ({ label: `Not mentioned: ${d.name}`, path: d.manifestPath }));
-  const summary = `${mentioned.length} of ${deps.length} dependencies are named in your README or docs.`;
+  const summary = `${mentioned.length} of ${deps.length} ${deps.length === 1 ? 'dependency is' : 'dependencies are'} named in your README or docs.`;
 
   if (ratio >= passRatio) return outcome.pass(summary, evidence);
   const section = facts.readmeSections.find((s) => s.level > 0 && THIRD_PARTY_HEADING_RE.test(s.heading));
@@ -301,7 +301,10 @@ export const checkThirdParty: AnalyzerFn = (ctx) => {
     if (inSection / deps.length >= 0.5) return outcome.pass(`${summary} The "${section.heading}" section lists most of them.`, evidence);
   }
   if (mentioned.length === 0) {
-    return outcome.fail(`None of the ${deps.length} dependencies are named in your README or docs. Judges need a third-party list.`, evidence);
+    return outcome.fail(
+      `${deps.length === 1 ? 'The only dependency is' : `None of the ${deps.length} dependencies are`} named in your README or docs. Judges need a third-party list.`,
+      evidence,
+    );
   }
   return outcome.warn(`${summary} Name the rest so judges can see what is not your own work.`, evidence);
 };

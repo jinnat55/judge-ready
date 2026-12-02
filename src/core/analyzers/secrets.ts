@@ -36,6 +36,20 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
 /** Values matching this are placeholders, not secrets ("your_api_key_here", "xxxx", "<token>", "changeme", "${VAR}"). */
 export const PLACEHOLDER_VALUE_RE = /^(?:<.*>|\$\{.*\}|x{6,}|\*{6,}|.*(?:your|example|placeholder|changeme|dummy|sample|insert|replace|todo|fake|test)[_-]?.*)$/i;
 
+/** Example env files that are meant to be committed. */
+export const EXAMPLE_ENV_FILE_RE = /(^|\/)\.env\.(example|sample|template|dist|defaults)$/i;
+
+/** Local or obviously fake database URLs ("postgres://user:password@localhost/db") are documentation, not leaks. */
+function isPlaceholderDbUrl(url: string, inExampleFile: boolean): boolean {
+  const m = /^[a-z+]+:\/\/([^:/@]+):([^@]+)@([^/:?]+)/i.exec(url);
+  if (!m) return false;
+  const password = (m[2] ?? '').toLowerCase();
+  const host = (m[3] ?? '').toLowerCase();
+  const local = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|db|postgres|mysql|mongo|redis|database)$/.test(host);
+  const fakePassword = /^(password|pass|passwd|postgres|root|admin|secret|changeme|example|mysecretpassword|user|pwd)$/.test(password);
+  return fakePassword || (inExampleFile && local);
+}
+
 /** Env files that must never be committed (root or nested). `.env.example/.sample/.template` are fine. */
 export const COMMITTED_ENV_FILE_RE = /(^|\/)\.env(\.(local|development|production|prod|dev|staging))?$/i;
 
@@ -77,6 +91,8 @@ export function redactSecrets(text: string): string {
  */
 export function scanTextForSecrets(path: string, text: string): SecretFinding[] {
   const found: Array<SecretFinding & { order: number }> = [];
+  const isExampleEnv = EXAMPLE_ENV_FILE_RE.test(path);
+  const isFirebaseConfig = /\bauthDomain\b|firebaseapp\.com|initializeApp\s*\(/.test(text);
   const spans: Array<[number, number]> = [];
   const seen = new Set<string>();
   const inTest = isTestOrFixturePath(path);
@@ -84,6 +100,8 @@ export function scanTextForSecrets(path: string, text: string): SecretFinding[] 
     for (const m of text.matchAll(new RegExp(sp.pattern.source, sp.pattern.flags))) {
       const value = m[1] ?? m[0];
       if (PLACEHOLDER_VALUE_RE.test(value)) continue;
+      if (sp.id === 'db-url-with-password' && isPlaceholderDbUrl(value, isExampleEnv)) continue;
+      const firebase = sp.id === 'google-api-key' && isFirebaseConfig;
       const start = (m.index ?? 0) + Math.max(0, m[0].indexOf(value));
       const end = start + value.length;
       if (spans.some(([a, b]) => start < b && end > a)) continue;
@@ -92,7 +110,17 @@ export function scanTextForSecrets(path: string, text: string): SecretFinding[] 
       if (seen.has(key)) continue;
       seen.add(key);
       spans.push([start, end]);
-      found.push({ patternId: sp.id, label: sp.label, path, line, maskedValue: maskSecret(value), severity: sp.severity, inTestOrFixture: inTest, order });
+      found.push({
+        patternId: sp.id,
+        // Firebase web API keys identify the project and ship to every browser by design; they still need restricting.
+        label: firebase ? 'Firebase web API key (public by design; restrict it in Google Cloud)' : sp.label,
+        path,
+        line,
+        maskedValue: maskSecret(value),
+        severity: firebase ? 'medium' : sp.severity,
+        inTestOrFixture: inTest,
+        order,
+      });
     }
   });
   return found

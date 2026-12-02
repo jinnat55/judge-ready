@@ -6,6 +6,9 @@ import { outcome, sectionEvidence } from './util';
 export const SETUP_HEADING_RE =
   /\b(setup|set up|install(ation|ing)?|getting started|quick ?start|run(ning)?( locally| it)?|usage|how to (run|use|build)|build(ing)?|local development|development|requirements|prerequisites)\b/i;
 
+/** Headings that contain a setup word but are about something else ("AI usage disclosure", "License usage"). */
+export const NOT_SETUP_HEADING_RE = /\b(disclos\w*|ai|a\.i\.|llm|license|licen[cs]ing|limitations?|privacy|data usage)\b/i;
+
 /** Commands recognised inside README code blocks / inline code (line-anchored after optional "$ " or "> "). */
 export const RUN_COMMAND_RE =
   /^(?:\$\s*|>\s*)?((?:npm|pnpm|yarn|bun|npx|node|deno|python3?|pip3?|uv|poetry|pipenv|streamlit|flask|uvicorn|gunicorn|docker(?:-compose| compose)?|make|go|cargo|java|mvn|gradle|flutter|conda)\b[^\n`]*)$/;
@@ -150,7 +153,7 @@ export const checkSetup: AnalyzerFn = (ctx) => {
   if (!facts.readmePath) {
     return outcome.fail('No README found, so there are no setup or run instructions for a judge.');
   }
-  const setupSections = facts.readmeSections.filter((s) => s.level > 0 && SETUP_HEADING_RE.test(s.heading));
+  const setupSections = facts.readmeSections.filter((s) => s.level > 0 && SETUP_HEADING_RE.test(s.heading) && !NOT_SETUP_HEADING_RE.test(s.heading));
   const cmdEvidence = facts.runCommands.slice(0, 3).map((c) => ({
     label: `${c.source}: ${c.command}`,
     path: c.source === 'readme' ? facts.readmePath ?? undefined : undefined,
@@ -164,7 +167,7 @@ export const checkSetup: AnalyzerFn = (ctx) => {
   }
   if (setupSections.length > 0) {
     return outcome.warn(
-      `The README has a "${setupSections[0]?.heading ?? 'setup'}" heading but no commands or numbered steps under it.`,
+      `The README has a setup heading ("${setupSections[0]?.heading ?? 'setup'}") but no commands or numbered steps under it.`,
       [sectionEvidence(facts.readmePath, setupSections[0] as ReadmeSection), ...cmdEvidence],
     );
   }
