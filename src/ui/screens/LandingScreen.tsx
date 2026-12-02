@@ -4,7 +4,7 @@ import type { JudgeReadyError } from '../../core/errors';
 import type { SafeCheckInput } from '../state';
 import { isJudgeReadyError } from '../../core/errors';
 import { parseRepoUrl } from '../../core/github/parseRepoUrl';
-import { ErrorBanner, LimitationsNote } from '../components';
+import { BrandMark, ErrorBanner, Icon, useTilt } from '../components';
 
 export interface LandingScreenProps {
   packOptions: ReadonlyArray<{ id: string; name: string; description: string }>;
@@ -17,11 +17,23 @@ export interface LandingScreenProps {
   onSubmit: (input: CheckInput) => void;
 }
 
+/** The four questions shown on the landing page, as unlit lamps (they light up on the Results screen). */
+const JUDGE_QUESTIONS = [
+  'Can I find a demo in under 2 minutes?',
+  'Can I run it from the README?',
+  'Do I understand the problem it solves?',
+  'Are the required disclosures there?',
+];
+
+const SAMPLE_COPY: Readonly<Record<FixtureId, { title: string; body: string; status: 'fail' | 'pass' }>> = {
+  'sample-weak': { title: 'quick-notes', body: 'A Flask app with missing disclosures, a hard-coded key and a committed .env file.', status: 'fail' },
+  'sample-strong': { title: 'trail-buddy', body: 'A React + Vite app with a complete README, disclosures, license and demo link.', status: 'pass' },
+};
+
 /**
  * Screen 1: URL field (label "Public GitHub repository"), rule-pack picker (radio cards), optional token field
- * (type=password, autocomplete=off, collapsed under "Advanced: GitHub token (optional)", helper text: "Kept in memory
- * for this tab only. Never stored or sent anywhere except api.github.com."), primary "Check repository",
- * secondary "Check this repo" (fills selfRepoUrl and submits), and "Use sample" (weak / strong).
+ * (type=password, collapsed under "Advanced: GitHub token (optional)"), primary "Check repository", secondary
+ * "Check this repo", and "Try sample reports" (offline, bundled fixtures).
  * Validation: parse on submit with parseRepoUrl; show inline error (aria-describedby) instead of submitting.
  * The token lives only in this component's state (gone when the screen unmounts) and is passed through onSubmit.
  */
@@ -33,6 +45,8 @@ export function LandingScreen(props: LandingScreenProps) {
   const [urlError, setUrlError] = useState<string | null>(null);
   const urlRef = useRef<HTMLInputElement>(null);
   const tokenRef = useRef<HTMLInputElement>(null);
+  const docket = useRef<HTMLFormElement>(null);
+  useTilt(docket, 3);
 
   const submitUrl = (value: string): void => {
     try {
@@ -47,10 +61,12 @@ export function LandingScreen(props: LandingScreenProps) {
     props.onSubmit({ kind: 'url', url: value.trim(), packId, ...(trimmed ? { token: trimmed } : {}) });
   };
 
+  const openSample = (id: FixtureId): void => props.onSubmit({ kind: 'fixture', fixtureId: id, packId });
+
   const onErrorAction = (action: 'retry' | 'use-sample' | 'edit-url' | 'add-token'): void => {
     switch (action) {
       case 'use-sample':
-        props.onSubmit({ kind: 'fixture', fixtureId: 'sample-weak', packId });
+        openSample('sample-weak');
         break;
       case 'edit-url':
         urlRef.current?.focus();
@@ -72,99 +88,146 @@ export function LandingScreen(props: LandingScreenProps) {
 
   return (
     <main className="jr-screen jr-landing">
-      <h1>See your repo through a judge's eyes</h1>
-      <p className="jr-lede">
-        Paste a public GitHub repository. Judge-Ready checks it against the hackathon rules, drafts your disclosures and
-        quizzes you on your own project. It runs entirely in your browser.
-      </p>
-      {props.error && <ErrorBanner error={props.error} onAction={onErrorAction} />}
-      <form
-        className="jr-surface jr-docket"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          submitUrl(url);
-        }}
-      >
-        <div className="jr-field">
-          <label htmlFor="repo-url">Public GitHub repository</label>
-          <input
-            id="repo-url"
-            ref={urlRef}
-            type="text"
-            inputMode="url"
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            value={url}
-            onChange={(e) => {
-              setUrl(e.target.value);
-              if (urlError) setUrlError(null);
-            }}
-            placeholder="https://github.com/owner/repo"
-            aria-invalid={urlError ? true : undefined}
-            aria-describedby={urlError ? 'repo-url-error repo-url-help' : 'repo-url-help'}
-          />
-          <p id="repo-url-help" className="jr-muted">Public repositories only: judges cannot open private ones either.</p>
-          {urlError ? <p id="repo-url-error" className="jr-field-error" role="alert">{urlError}</p> : null}
-        </div>
+      <header className="jr-topbar">
+        <BrandMark />
+        <p className="jr-topbar__note"><Icon name="lock" />Runs in your browser. No sign-in, no server.</p>
+      </header>
 
-        <fieldset className="jr-packs">
-          <legend>Rule pack</legend>
-          {props.packOptions.map((p) => (
-            <label key={p.id} className="jr-pack">
-              <input type="radio" name="pack" value={p.id} checked={packId === p.id} onChange={() => setPackId(p.id)} />{' '}
-              <strong>{p.name}</strong>
-              <span className="jr-muted"> {p.description}</span>
-            </label>
-          ))}
-        </fieldset>
-
-        <details className="jr-token" open={tokenOpen} onToggle={(e) => setTokenOpen((e.currentTarget as HTMLDetailsElement).open)}>
-          <summary>Advanced: GitHub token (optional)</summary>
-          <div className="jr-field">
-            <label htmlFor="gh-token">GitHub token</label>
-            <input
-              id="gh-token"
-              ref={tokenRef}
-              type="password"
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              aria-describedby="gh-token-help"
-            />
-            <p id="gh-token-help" className="jr-muted">
-              Kept in memory for this tab only. Never stored or sent anywhere except api.github.com. It only raises the
-              rate limit; no permissions are needed.
-            </p>
+      <div className="jr-hero">
+        <div className="jr-hero__copy">
+          <h1 className="jr-hero__title">See your repo through a judge's eyes</h1>
+          <p className="jr-lede">
+            Paste a public GitHub repository. Judge-Ready checks it against the hackathon's repository rules, drafts your disclosures,
+            and quizzes you on your own project before a judge does.
+          </p>
+          <div className="jr-asks">
+            <p className="jr-asks__title">What a judge checks first</p>
+            <ul className="jr-asks__list">
+              {JUDGE_QUESTIONS.map((q) => (
+                <li key={q}><span className="jr-lamp jr-lamp--off" aria-hidden="true" />{q}</li>
+              ))}
+            </ul>
           </div>
-        </details>
+        </div>
 
-        <div className="jr-actions">
-          <button type="submit" className="jr-btn jr-btn--primary">Check repository</button>
-          <button
-            type="button"
-            className="jr-btn"
-            onClick={() => {
-              setUrl(props.selfRepoUrl);
-              submitUrl(props.selfRepoUrl);
-            }}
-          >
-            Check this repo
-          </button>
+        <form
+          ref={docket}
+          className="jr-plate jr-docket"
+          noValidate
+          aria-labelledby="docket-h"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitUrl(url);
+          }}
+        >
+          <div className="jr-plate__inner">
+            <h2 id="docket-h" className="jr-docket__title">Check a repository</h2>
+            {props.error && <ErrorBanner error={props.error} onAction={onErrorAction} />}
+            <div className="jr-field">
+              <label htmlFor="repo-url">Public GitHub repository</label>
+              <div className="jr-input-well">
+                <Icon name="search" className="jr-input-well__icon" />
+                <input
+                  id="repo-url"
+                  ref={urlRef}
+                  type="text"
+                  inputMode="url"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  value={url}
+                  onChange={(e) => {
+                    setUrl(e.target.value);
+                    if (urlError) setUrlError(null);
+                  }}
+                  placeholder="https://github.com/owner/repo"
+                  aria-invalid={urlError ? true : undefined}
+                  aria-describedby={urlError ? 'repo-url-error repo-url-help' : 'repo-url-help'}
+                />
+              </div>
+              <p id="repo-url-help" className="jr-help">Public repositories only: judges cannot open private ones either.</p>
+              {urlError ? <p id="repo-url-error" className="jr-field-error" role="alert">{urlError}</p> : null}
+            </div>
+
+            <fieldset className="jr-packs">
+              <legend>Rule pack</legend>
+              {props.packOptions.map((p) => (
+                <label key={p.id} className="jr-pack">
+                  <input type="radio" name="pack" value={p.id} checked={packId === p.id} onChange={() => setPackId(p.id)} />
+                  <span className="jr-pack__radio" aria-hidden="true" />
+                  <span className="jr-pack__text">
+                    <span className="jr-pack__name">{p.name}</span>
+                    <span className="jr-pack__desc">{p.description}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+
+            <details className="jr-token" open={tokenOpen} onToggle={(e) => setTokenOpen((e.currentTarget as HTMLDetailsElement).open)}>
+              <summary>Advanced: GitHub token (optional)</summary>
+              <div className="jr-field">
+                <label htmlFor="gh-token">GitHub token</label>
+                <div className="jr-input-well">
+                  <Icon name="lock" className="jr-input-well__icon" />
+                  <input
+                    id="gh-token"
+                    ref={tokenRef}
+                    type="password"
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    value={token}
+                    onChange={(e) => setToken(e.target.value)}
+                    aria-describedby="gh-token-help"
+                  />
+                </div>
+                <p id="gh-token-help" className="jr-help">
+                  Kept in memory for this tab only. Never stored or sent anywhere except api.github.com. It only raises the
+                  rate limit; no permissions are needed.
+                </p>
+              </div>
+            </details>
+
+            <div className="jr-actions">
+              <button type="submit" className="jr-btn jr-btn--primary jr-btn--lg">Check repository</button>
+              <button
+                type="button"
+                className="jr-btn"
+                onClick={() => {
+                  setUrl(props.selfRepoUrl);
+                  submitUrl(props.selfRepoUrl);
+                }}
+              >
+                Check this repo
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <section className="jr-samples" aria-labelledby="samples-h">
+        <div className="jr-samples__head">
+          <h2 id="samples-h">Try sample reports</h2>
+          <p className="jr-help">Two bundled, fictional repositories. They open instantly and work with no network connection.</p>
         </div>
-        <div className="jr-samples" role="group" aria-label="Offline samples">
-          <p className="jr-muted">No network needed:</p>
-          {(Object.keys(props.fixtures) as FixtureId[]).map((id) => (
-            <button key={id} type="button" className="jr-btn" onClick={() => props.onSubmit({ kind: 'fixture', fixtureId: id, packId })}>
-              Try a sample: {props.fixtures[id].label}
-            </button>
-          ))}
-        </div>
-      </form>
-      <LimitationsNote />
+        <ul className="jr-sample-list">
+          {(Object.keys(props.fixtures) as FixtureId[]).map((id) => {
+            const c = SAMPLE_COPY[id];
+            return (
+              <li key={id} className="jr-sample" data-status={c.status}>
+                <span className="jr-sample__file" aria-hidden="true"><Icon name="file" /></span>
+                <div className="jr-sample__text">
+                  <p className="jr-sample__name">{props.fixtures[id].label}</p>
+                  <p className="jr-sample__body">{c.body}</p>
+                </div>
+                <button type="button" className="jr-btn" onClick={() => openSample(id)}>
+                  Open sample report<span className="jr-sr-only">: {c.title}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </main>
   );
 }

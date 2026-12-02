@@ -11,7 +11,9 @@ import { isJudgeReadyError, JudgeReadyError } from '../core/errors';
 import { SELF_REPO_URL } from '../core/config';
 import { DEFAULT_PACK_ID, PACK_OPTIONS } from '../rules';
 import { FIXTURES } from '../core/fixtures/loadFixture';
-import type { CheckInput } from '../core/types';
+import type { CheckInput, FixtureId } from '../core/types';
+import { SiteFooter } from './components';
+import { purgeLegacySessionEntries } from '../core/github/cache';
 
 /**
  * Root component: owns the state machine and the only side effects (scan, drill generation/scoring).
@@ -30,7 +32,7 @@ export function App() {
     abortRef.current = ctrl;
     tokenRef.current = input.kind === 'url' ? input.token : undefined;
     dispatch({ type: 'START_CHECK', input });
-    runCheck(input, { signal: ctrl.signal, onProgress: (progress) => dispatch({ type: 'PROGRESS', progress }) })
+    runCheck(input, { signal: ctrl.signal, fixtureDelayMs: 220, onProgress: (progress) => dispatch({ type: 'PROGRESS', progress }) })
       .then((report) => dispatch({ type: 'CHECK_SUCCEEDED', report }))
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
@@ -40,18 +42,41 @@ export function App() {
       .finally(() => { tokenRef.current = undefined; });
   }, []);
 
+  // One-time: drop raw snapshots an older build may have left in sessionStorage; open a sample from a #sample-weak /
+  // #sample-strong link (handy for judges and for the demo video; works offline).
+  useEffect(() => {
+    purgeLegacySessionEntries();
+    const openFromHash = (): void => {
+      const hash = window.location.hash.replace(/^#/, '');
+      if (hash in FIXTURES) start({ kind: 'fixture', fixtureId: hash as FixtureId, packId: DEFAULT_PACK_ID });
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    return () => window.removeEventListener('hashchange', openFromHash);
+  }, [start]);
+
   const focusKey =
     state.screen === 'drill' ? `drill:${state.session.result ? 'result' : state.session.index}` : state.screen === 'landing' ? `landing:${state.error?.code ?? ''}` : state.screen;
   useEffect(() => {
     document.title = titleFor(state);
-    const h1 = document.querySelector<HTMLElement>('main h1');
-    if (h1) {
-      h1.tabIndex = -1;
-      h1.focus({ preventScroll: false });
+    // After a failed scan, focus the error (it sits inside the form, below the hero on small screens); otherwise the h1.
+    const target = document.querySelector<HTMLElement>(state.screen === 'landing' && state.error ? '#scan-error' : 'main h1');
+    if (target) {
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: state.screen === 'landing' && state.error ? 'center' : 'start' });
     }
     // re-run only when the screen or question changes (not on every progress tick)
   }, [focusKey]);
 
+  return (
+    <>
+      {renderScreen()}
+      <SiteFooter />
+    </>
+  );
+
+  function renderScreen() {
   switch (state.screen) {
     case 'landing':
       return (
@@ -75,6 +100,7 @@ export function App() {
           onBack={() => dispatch({ type: 'BACK_TO_RESULTS' })}
           onRetry={() => dispatch({ type: 'RESTART_DRILL' })} />
       );
+  }
   }
 }
 

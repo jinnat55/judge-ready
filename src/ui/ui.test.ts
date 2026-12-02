@@ -93,7 +93,8 @@ describe('screens (server-rendered markup)', () => {
     expect(html).toContain('type="password"');
     expect(html).toContain('Advanced: GitHub token (optional)');
     expect(html).toContain('Check this repository'.replace('this repository', 'repository'));
-    expect(html).toContain('Try a sample');
+    expect(html).toContain('Try sample reports');
+    expect(html).toContain('Open sample report');
     expect(html).toContain('type="radio"');
   });
 
@@ -125,7 +126,7 @@ describe('screens (server-rendered markup)', () => {
     const r = await report('sample-weak');
     const html = renderToStaticMarkup(h(ResultsScreen, { report: r, onStartDrill: noop, onRescan: noop, onReset: noop }));
     expect(html).toContain('<h1>Results for example-team/quick-notes</h1>');
-    expect(html).toContain('Sample data');
+    expect(html).toContain('DEMO DATA - NOT A LIVE REPOSITORY SCAN');
     expect(html).toContain('Top 3 fixes');
     expect(html).toContain('Can you defend your project?');
     expect(html).toContain('2026-12-05 04:00 Asia/Dhaka');

@@ -1,6 +1,8 @@
 import type { CheckReport } from '../../core/types';
 import { isSafeHttpUrl } from '../links';
-import { AiSignalsPanel, DisclosurePanel, FindingsList, JudgeView, LimitationsNote, ScoreCardView } from '../components';
+import {
+  AiSignalsPanel, BrandMark, DemoDataBanner, DisclosureCallout, DisclosurePanel, FindingsList, Icon, JudgeView, ScoreCardView, StatusBadge,
+} from '../components';
 
 export interface ResultsScreenProps {
   report: CheckReport;
@@ -11,9 +13,9 @@ export interface ResultsScreenProps {
 }
 
 /**
- * Screen 3, top to bottom: ScoreCardView (hero) -> JudgeView -> "Top 3 fixes" -> FindingsList -> AiSignalsPanel ->
- * DisclosurePanel -> CTA "Can you defend your project?" (starts drill) -> LimitationsNote.
- * Header shows repo, sha (7 chars), pack, scannedAt, API requests used and remaining rate limit when known.
+ * Screen 3, top to bottom: header (repo, sha, pack, API use, pack notes) -> [readiness snapshot | judge's first 2 minutes]
+ * -> disclosure callout (copy) -> Top 3 fixes -> Rule compliance -> [AI signals | Disclosure draft] -> drill CTA.
+ * Readiness (this screen) and comprehension (drill) are separate metrics and are never combined.
  */
 export function ResultsScreen({ report, onStartDrill, onRescan, onReset }: ResultsScreenProps) {
   const { snapshot, pack, scorecard, rateLimit } = report;
@@ -21,56 +23,101 @@ export function ResultsScreen({ report, onStartDrill, onRescan, onReset }: Resul
   const isSample = snapshot.source === 'fixture';
   return (
     <main className="jr-screen jr-results">
-      <header className="jr-results-header">
+      <header className="jr-topbar">
+        <BrandMark compact />
+        <div className="jr-topbar__actions">
+          <button type="button" className="jr-btn jr-btn--quiet" onClick={onRescan}><Icon name="refresh" />Check again</button>
+          <button type="button" className="jr-btn jr-btn--quiet" onClick={onReset}><Icon name="arrow-left" />Check another repo</button>
+        </div>
+      </header>
+
+      {isSample ? <DemoDataBanner /> : null}
+
+      <div className="jr-results-header">
         <h1>Results for {repoLabel}</h1>
-        {isSample ? <p className="jr-badge" role="note">Sample data</p> : null}
-        <ul className="jr-meta">
-          <li>Commit <code>{snapshot.sha.slice(0, 7)}</code>{snapshot.source === 'cache' ? ' (served from cache)' : ''}</li>
-          <li>Rule pack: {pack.name}{pack.verifiedAt ? ` (rules checked ${pack.verifiedAt})` : ''}</li>
-          {!isSample ? <li>{snapshot.apiRequestsUsed} GitHub API request{snapshot.apiRequestsUsed === 1 ? '' : 's'} used{rateLimit ? `, ${rateLimit.remaining} of ${rateLimit.limit} left this hour` : ''}</li> : null}
+        <ul className="jr-meta" aria-label="Scan details">
+          <li className="jr-meta__item">Commit <code>{snapshot.sha.slice(0, 7)}</code>{snapshot.source === 'cache' ? ' (served from cache)' : ''}</li>
+          <li className="jr-meta__item">{pack.name}{pack.verifiedAt ? `, rules checked ${pack.verifiedAt}` : ''}</li>
+          {!isSample ? (
+            <li className="jr-meta__item">
+              {snapshot.apiRequestsUsed} GitHub API request{snapshot.apiRequestsUsed === 1 ? '' : 's'}{rateLimit ? `, ${rateLimit.remaining} of ${rateLimit.limit} left this hour` : ''}
+            </li>
+          ) : null}
         </ul>
         {pack.notes && pack.notes.length > 0 ? (
           <ul className="jr-pack-notes" aria-label="Notes about this rule pack">
             {pack.notes.map((n) => <li key={n}>{linkify(n)}</li>)}
           </ul>
         ) : null}
-      </header>
-      <ScoreCardView scorecard={scorecard} pack={pack} repoLabel={repoLabel} scannedAt={snapshot.fetchedAt} />
-      <JudgeView items={scorecard.judgeView} />
-      <section className="jr-surface" aria-labelledby="fixes-h">
-        <h2 id="fixes-h">Top 3 fixes</h2>
+        <nav className="jr-jump" aria-label="Sections of this report">
+          <a href="#judge-view">Judge view</a>
+          <a href="#fixes">Top fixes</a>
+          <a href="#rules">Rules</a>
+          <a href="#ai-signals">AI signals</a>
+          <a href="#disclosure">Disclosure draft</a>
+          <a href="#drill-cta">Drill</a>
+        </nav>
+      </div>
+
+      <div className="jr-hero-grid">
+        <ScoreCardView scorecard={scorecard} pack={pack} repoLabel={repoLabel} scannedAt={snapshot.fetchedAt} />
+        <JudgeView items={scorecard.judgeView} />
+      </div>
+
+      <DisclosureCallout draft={report.disclosure} />
+
+      <section className="jr-panel" aria-labelledby="fixes-h" id="fixes">
+        <div className="jr-panel__head">
+          <h2 id="fixes-h">Top 3 fixes</h2>
+          <p className="jr-panel__meta">Most important first</p>
+        </div>
         {scorecard.topFixes.length === 0 ? (
-          <p>Nothing to fix from the automated checks. Still read the official rules once more.</p>
+          <p className="jr-empty">Nothing to fix from the automated checks. Still read the official rules once more before you submit.</p>
         ) : (
           <ol className="jr-fixes">
-            {scorecard.topFixes.map((f) => {
+            {scorecard.topFixes.map((f, i) => {
               const link = f.evidence.find((e) => isSafeHttpUrl(e.url));
               return (
-                <li key={f.ruleId} data-status={f.status}>
-                  <p><strong>{f.title}</strong> <span className="jr-muted">({f.severity}, {f.status})</span></p>
-                  <p>{f.fixHint}</p>
-                  {link?.url ? (
-                    <p>
-                      <a href={link.url} target="_blank" rel="noopener noreferrer">
-                        {link.label}<span className="jr-sr-only"> (opens GitHub in a new tab)</span>
-                      </a>
-                    </p>
-                  ) : null}
+                <li key={f.ruleId} data-status={f.status} className="jr-fix">
+                  <span className="jr-fix__num" aria-hidden="true">{i + 1}</span>
+                  <div className="jr-fix__body">
+                    <p className="jr-fix__title">{f.title}</p>
+                    <p className="jr-fix__meta"><StatusBadge status={f.status} size="sm" /> <span>{f.severity}</span></p>
+                    <p className="jr-fix__hint">{f.fixHint}</p>
+                    {link?.url ? (
+                      <p>
+                        <a href={link.url} target="_blank" rel="noopener noreferrer">
+                          {link.label}<span className="jr-sr-only"> (opens GitHub in a new tab)</span>
+                        </a>
+                      </p>
+                    ) : null}
+                  </div>
                 </li>
               );
             })}
           </ol>
         )}
       </section>
+
       <FindingsList findings={report.findings} />
-      <AiSignalsPanel facts={report.facts} />
-      <DisclosurePanel draft={report.disclosure} />
-      <div className="jr-actions">
-        <button type="button" className="jr-btn jr-btn--primary" onClick={onStartDrill}>Can you defend your project?</button>
-        <button type="button" className="jr-btn" onClick={onRescan}>Check again</button>
-        <button type="button" className="jr-btn" onClick={onReset}>Check another repo</button>
+
+      <div className="jr-split">
+        <AiSignalsPanel facts={report.facts} />
+        <DisclosurePanel draft={report.disclosure} />
       </div>
-      <LimitationsNote />
+
+      <section className="jr-plate jr-cta" id="drill-cta" aria-labelledby="cta-h">
+        <div className="jr-plate__inner jr-cta__inner">
+          <div>
+            <h2 id="cta-h" className="jr-cta__title">Can you defend your project?</h2>
+            <p className="jr-cta__body">
+              Judges ask about your own code. Answer up to 10 multiple-choice questions written from this repository's facts: entry point,
+              framework, settings, services. This comprehension check is scored separately from the readiness snapshot above.
+            </p>
+          </div>
+          <button type="button" className="jr-btn jr-btn--primary jr-btn--lg" onClick={onStartDrill}>Start the drill</button>
+        </div>
+      </section>
     </main>
   );
 }

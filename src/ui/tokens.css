@@ -1,3 +1,26 @@
+/* Self-hosted fonts (SIL OFL 1.1; license texts in src/ui/fonts/). No CDN, works offline. */
+@font-face {
+  font-family: 'Libre Caslon Text';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/libre-caslon-text-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Libre Caslon Text';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/libre-caslon-text-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('./fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');
+}
+
 /*
  * Judge-Ready design tokens: "Night Chambers" (ink, brass, and verdict light).
  * Rationale and usage rules: docs/DESIGN.md. Contrast ratios listed are against --jr-bg-raised (#0B1519).
@@ -43,10 +66,17 @@
   --jr-warn-glow: rgb(255 140 66 / 0.32);
   --jr-fail-glow: rgb(255 107 97 / 0.35);
   --jr-info-glow: rgb(125 183 232 / 0.3);
+  --jr-unknown-glow: rgb(154 169 181 / 0.28);
   --jr-pass-tint: rgb(69 211 159 / 0.12);
   --jr-warn-tint: rgb(255 140 66 / 0.12);
   --jr-fail-tint: rgb(255 107 97 / 0.12);
   --jr-info-tint: rgb(125 183 232 / 0.1);
+  --jr-unknown-tint: rgb(154 169 181 / 0.1);
+
+  /* Physical-badge and plate materials */
+  --jr-bevel: inset 0 1px 0 rgb(255 255 255 / 0.13), inset 0 -1px 0 rgb(0 0 0 / 0.45);
+  --jr-well: inset 0 2px 8px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 0 rgb(255 255 255 / 0.05);
+  --jr-brass-sheen: linear-gradient(135deg, var(--jr-brass-200) 0%, var(--jr-brass-400) 28%, var(--jr-brass-600) 55%, var(--jr-brass-300) 78%, var(--jr-brass-500) 100%);
 
   /* ---------- Glass surfaces (layered) ---------- */
   --jr-glass-1: rgb(19 42 49 / 0.55);     /* standard card */
@@ -73,8 +103,10 @@
   --jr-noise-opacity: 0.035; /* optional SVG grain overlay; keep subtle */
 
   /* ---------- Typography ---------- */
-  --jr-font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --jr-font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Display: Libre Caslon Text (the typeface of printed rules and court papers). Body: Atkinson Hyperlegible Next
+     (designed by the Braille Institute for low-vision readers; fits a tool about clarity and access). */
+  --jr-font-display: "Libre Caslon Text", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --jr-font-body: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --jr-font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
 
   /* Type scale (1.25 major third; fluid for display sizes) */

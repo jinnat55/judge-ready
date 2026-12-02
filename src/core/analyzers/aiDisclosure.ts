@@ -4,7 +4,10 @@ import { aiToolList, aiToolName } from './aiSignals';
 import { commitUrl, outcome, sectionEvidence, snippet, allDocsText } from './util';
 
 /** Headings that denote an AI-use disclosure section. */
-export const AI_DISCLOSURE_HEADING_RE = /\b(ai|a\.i\.|artificial intelligence|llm|generative|copilot|disclos(ure|ures|ing)|tools used|how (we|i) built)\b/i;
+/** Headings that denote an AI-use disclosure section. A bare "AI" heading ("AI features", "How the AI works") describes the
+ *  product, not how it was built, so it does not count. */
+export const AI_DISCLOSURE_HEADING_RE =
+  /\b(disclos(ure|ures|ing)|(ai|a\.i\.|llm|genai)[- ](use|usage|used|assist(ance|ed)?|tools?|transparency|statement|policy|declaration)|use of (ai|a\.i\.|llms?|generative ai|artificial intelligence)|artificial intelligence (use|usage|tools?)|generative ai|copilot|ai[- ]assisted|built with ai|tools used|how (we|i) built)\b/i;
 /** Dedicated disclosure files (fetched by selectKeyFiles tier 5). */
 export const AI_DISCLOSURE_FILE_RE = /(^|\/)(AI[_-]?(USE|USAGE|DISCLOSURE)|DISCLOSURES?)\.md$/i;
 
@@ -42,6 +45,14 @@ export const checkAiDisclosure: AnalyzerFn = (ctx) => {
   if (hasDisclosure) {
     const names = namedIn(disclosureText);
     if (names.length > 0) {
+      const named = new Set(names.map((t) => t.id as string));
+      const unnamed = [...new Set(strong.map((s) => s.tool))].filter((t) => t !== 'other' && !named.has(t));
+      if (unnamed.length > 0) {
+        return outcome.warn(
+          `The disclosure names ${names.map((t) => aiToolName(t.id)).join(', ')}, but the history also shows ${unnamed.map((t) => aiToolName(t)).join(', ')}. Name every tool you used.`,
+          evidence,
+        );
+      }
       return outcome.pass(`AI use is disclosed. Tools named: ${names.map((t) => aiToolName(t.id)).join(', ')}.`, evidence);
     }
     if (noAiIn(disclosureText)) {
