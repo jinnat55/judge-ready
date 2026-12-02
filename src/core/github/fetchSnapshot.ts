@@ -16,7 +16,7 @@ export interface FetchSnapshotOptions {
   onProgress?: (p: ScanProgress) => void;
   /** Injected for tests; defaults to globalThis.fetch. */
   fetchImpl?: typeof fetch;
-  /** Skip sessionStorage cache (default false). */
+  /** Skip the in-memory cache (default false). */
   bypassCache?: boolean;
 }
 

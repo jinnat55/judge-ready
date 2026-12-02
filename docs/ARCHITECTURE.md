@@ -16,7 +16,7 @@ and a deterministic "Can you defend your project?" multiple-choice drill. No bac
 ```
 src/
   main.tsx                      React root; imports tokens.css + base.css
-  core/                         Pure TypeScript. No React and no DOM, except fetch and sessionStorage in github/
+  core/                         Pure TypeScript. No React and no DOM, except fetch in github/ (and a legacy sessionStorage purge in cache.ts)
     types.ts                    FINAL type contract
     config.ts                   FINAL limits, URLs, disclaimer, product limitations, placeholder()
     errors.ts                   FINAL JudgeReadyError + codes; notImplemented()
@@ -26,7 +26,7 @@ src/
       commitParse.ts            parseTrailers, toCommitInfo
       selectKeyFiles.ts         choose <= 25 files (tiered priority); isTextPath; isTestOrFixturePath
       languages.ts              guessLanguages(tree), extension table (data final)
-      cache.ts                  sessionStorage cache by owner/repo@sha; createMemoryStore (done)
+      cache.ts                  in-memory (tab-only) cache by owner/repo@sha; clearSnapshotCache; createMemoryStore
       fetchSnapshot.ts          network: repo -> commits -> (cache) -> tree -> raw files
     data/
       osiLicenses.ts            FINAL data: OSI SPDX ids + license text fingerprints
@@ -80,7 +80,7 @@ src/
             |-- kind=url:     parseRepoUrl --> github/fetchSnapshot
             |                     api.github.com  GET /repos/{o}/{r}                       (1)
             |                     api.github.com  GET /repos/{o}/{r}/commits?per_page=100  (2) -> head sha
-            |                     sessionStorage  cache hit? -> return cached snapshot
+            |                     memory cache    hit? -> return cached snapshot (never persisted)
             |                     api.github.com  GET /repos/{o}/{r}/git/trees/{sha}?recursive=1 (3)
             |                     selectKeyFiles(tree) -> <= 25 paths
             |                     raw.githubusercontent.com/{o}/{r}/{sha}/{path}  x <= 25 (no auth, not rate-limited by API quota)
@@ -209,6 +209,10 @@ errors. They appear as scorecard caveats.
   link). The Results screen shows them under the header. The launchpad-hacks pack keeps `event.url` null and puts the
   event page in a note labelled "unverified link; see the official Devpost page".
 - Added `redactSnapshot()` (analyzers/secrets.ts): the pipeline returns a snapshot whose file text and commit messages
-  have secret values masked and committed `.env` contents dropped. The raw snapshot stays only in the in-tab sessionStorage
-  cache so that secret detection still works on a cache hit.
+  have secret values masked and committed `.env` contents dropped. The raw snapshot stays only in the tab-memory cache
+  (`github/cache.ts`, never written to browser storage, cleared by the footer's "Clear cache" button or a reload) so that
+  secret detection still works on a cache hit.
 - `runCheck` accepts `fixtureDelayMs` (default 150) so tests run instantly.
+- Design and QA pass (Opus): `Finding` gained `description` (copied from the rule) and `lookedIn` (where the check
+  searched, from `analyzers/where.ts`) so FAIL/UNKNOWN rows still name the files checked. The snapshot cache moved from
+  sessionStorage to tab memory. `#sample-weak` / `#sample-strong` in the URL open a bundled sample directly (offline).

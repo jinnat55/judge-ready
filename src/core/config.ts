@@ -24,7 +24,7 @@ export const FETCH_TIMEOUT_MS = 15_000;
 /** Commits requested (single request). */
 export const COMMITS_PER_PAGE = 100;
 
-/** sessionStorage key prefix. Full key: `${CACHE_PREFIX}${owner}/${repo}@${sha}` (owner/repo lowercased). */
+/** In-memory cache key prefix. Full key: `${CACHE_PREFIX}${owner}/${repo}@${sha}` (owner/repo lowercased). */
 export const CACHE_PREFIX = 'jr:snapshot:v1:';
 /** Max age for a cached snapshot (ms). Older entries are ignored and removed. */
 export const CACHE_MAX_AGE_MS = 60 * 60 * 1000;

@@ -1,33 +1,34 @@
 # AI use disclosure
 
-Judge-Ready was planned and built with AI assistance. This document describes what the AI did and what the human
-author did.
+Judge-Ready was built with AI assistance. This page says which tools were used, for what, and what the human author
+did. It is written to match the commit history: commits made with Claude Code carry a `Co-Authored-By: Claude ...`
+trailer, and Judge-Ready's own AI-signal check reports this repository accordingly.
 
 ## Tools
 
-| Tool | Model | Role |
+| Tool | Model | What it did |
 |---|---|---|
-| Claude Code (Anthropic) | Claude Opus | Architecture and skeleton: type contract, module boundaries, stubs with specifications, acceptance tests, rule packs, design tokens and design brief. Later: visual design pass, testing and review |
-| Claude Code (Anthropic) | Claude Sonnet | Implementation of most modules against the Opus contract (analyzers, GitHub client, drill, UI behaviour) |
+| Claude Code (Anthropic) | Claude Opus | Architecture and structure: type contract, module boundaries, specifications and acceptance tests, rule packs, design tokens and design brief. Later: the visual design pass (layout, typography, components, motion), QA (screenshot review at desktop and phone widths, analyzer false-positive and false-negative review, extra tests) and documentation. |
+| Claude Code (Anthropic) | Claude Sonnet | Implementation of most modules against the Opus contract: analyzers, GitHub client, rules engine, scorecard, disclosure draft, drill and UI behaviour. |
 
-Commits made with Claude Code carry a `Co-Authored-By` trailer, so this is visible in the history. Judge-Ready's
-own AI-signal check reports this repository accordingly.
+Other AI tools: [[FILL IN: name any other AI tool you used and for what (for example idea research), or write "none"]]
 
 ## Human role
 
 - jinnat55 chose the problem, set the requirements and constraints (client-side only, no paid APIs, honest
-  limitations), reviewed the output, ran the app and made the final decisions.
-- The rule-pack requirements for LaunchPad Hacks were checked against the official event page by the author.
+  limitations), chose between the options the AI proposed, reviewed the output, ran the app and
+  made the final decisions.
+- The LaunchPad Hacks requirements in the rule pack were checked against the official event page by the author on
+  the date in the pack (`verifiedAt`).
 
-## What AI did not do
+## What AI does not do in the product
 
-- No AI model runs inside the product. The checks and the comprehension drill are deterministic code.
-- No user data is sent to any AI service.
+- No AI model runs inside Judge-Ready. The checks and the comprehension drill are deterministic code.
+- No user data is sent to any AI service. The app only contacts api.github.com and raw.githubusercontent.com.
 
 ## Event-window work
 
-TODO: fill in before submission.
-
 - Hackathon: LaunchPad Hacks (Hack4TodayOrg, Devpost)
-- Work period: [[FILL IN: start date]] to [[FILL IN: end date]]
-- Everything in this repository was created during the event window: [[FILL IN: confirm, or list any pre-existing parts]]
+- Work period: [[FILL IN: event-window start date]] to 2026-12-04 (submission deadline 2026-12-04 17:00 America/New_York)
+- All code, tests, design and documentation in this repository were created during the event window; the commit
+  history shows the dates. [[FILL IN: confirm, or list any part that existed before the event]]

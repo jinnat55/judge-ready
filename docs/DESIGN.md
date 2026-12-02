@@ -17,9 +17,11 @@ serious, fair and reassuring, with no hype.
 - **Verdict lights** are reserved for meaning: jade = pass, saffron = warn (deliberately more orange than brass so
   the two are never confused), coral = fail, steel blue = info, slate = unknown. Status never relies on color alone:
   always use icon + word.
-- **Display serif** (system serif stack: Iowan / Palatino / Georgia) for headings and the score adds a "legal
-  document" voice. Body text uses the system sans stack and code uses the mono stack. No web-font download is needed,
-  so nothing breaks offline. If a custom font is wanted later, self-host it and disclose it in DEPENDENCIES.md.
+- **Libre Caslon Text** for headings and score numerals: Caslon is the face of printed rules and court papers, which
+  gives the "legal document" voice. **Atkinson Hyperlegible Next** (Braille Institute) for body text: built for
+  legibility, which suits a product about clarity and accessibility. Both are self-hosted woff2 files under
+  `src/ui/fonts/` (SIL OFL 1.1, disclosed in DEPENDENCIES.md), so nothing is fetched from a CDN and offline use works.
+  Code uses the system mono stack.
 
 All text pairings meet WCAG AA (most meet AAA). The contrast ratios are listed in comments in tokens.css.
 
@@ -95,6 +97,18 @@ All text pairings meet WCAG AA (most meet AAA). The contrast ratios are listed i
   note when data is insufficient. Buttons: "Try again" and "Back to results".
 - 3D moment: the question card flips (rotateY) to the next question. When reduced motion is on, it cross-fades with
   a 0 ms duration.
+
+## As built (design pass)
+
+- Signature element: the readiness "plate" (brass hairline frame, resting perspective tilt that follows a fine pointer)
+  holding an instrument dial: brass bezel, recessed well, 50 ticks lit up to the score, glowing arc, Caslon numeral.
+- Status badges are physical: a lit LED bulb with an icon plus the status word (PASS / WARNING / FAIL / UNKNOWN).
+- Results order: header and pack notes, [readiness snapshot | judge's first 2 minutes], disclosure callout with a
+  primary "Copy disclosure draft" button (jade "stamp" confirmation), top 3 fixes, rule compliance (each row shows
+  status, rule id, one-line reason, where it was found or looked, and the fix), [AI signals | disclosure sheet], drill CTA.
+- Every screen ends with a footer: one honest limitations line, the full limitations and privacy list, "Clear cache".
+- Sample reports show a striped "DEMO DATA - NOT A LIVE REPOSITORY SCAN" banner on Results and Drill.
+- Screenshots of every screen at 1440 px and 390 px are produced by a Playwright script kept outside the repository.
 
 ## Accessibility requirements (non-negotiable)
 

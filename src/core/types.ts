@@ -77,8 +77,8 @@ export interface SkippedFile {
 
 /**
  * Immutable raw material for every analyzer. Produced by fetchSnapshot() (network)
- * or by the fixture loader (offline). Must be JSON-serialisable (it is cached in
- * sessionStorage and shipped as fixtures).
+ * or by the fixture loader (offline). Must be JSON-serialisable (it is cached as JSON in
+ * tab memory and shipped as fixtures).
  */
 export interface RepoSnapshot {
   /** Bump when the shape changes; cache entries with another version are ignored. */
@@ -582,7 +582,7 @@ export interface ScanProgress {
   /** Only during 'fetching-files'. */
   filesFetched?: number;
   filesTotal?: number;
-  /** True when served from sessionStorage cache. */
+  /** True when served from the in-memory (tab-only) cache. */
   fromCache?: boolean;
 }
 
