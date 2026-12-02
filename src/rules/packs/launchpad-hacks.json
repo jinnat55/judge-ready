@@ -1,0 +1,177 @@
+{
+  "id": "launchpad-hacks",
+  "name": "LaunchPad Hacks",
+  "version": "1.0.0",
+  "description": "Requirements from the LaunchPad Hacks rules (Hack4TodayOrg on Devpost, student-only). Four equally weighted judging criteria.",
+  "event": {
+    "name": "LaunchPad Hacks",
+    "url": "https://launchpad-hacks.devpost.com/",
+    "host": "Hack4TodayOrg",
+    "startsAt": null,
+    "endsAt": null,
+    "studentOnly": true
+  },
+  "judgingCriteria": [
+    { "id": "innovation", "name": "Innovation & Originality", "weight": 1 },
+    { "id": "impact", "name": "Usefulness & Impact", "weight": 1 },
+    { "id": "implementation", "name": "Implementation & Functionality", "weight": 1 },
+    { "id": "design", "name": "Design & Presentation", "weight": 1 }
+  ],
+  "verifiedAt": "2026-12-02",
+  "rules": [
+    {
+      "id": "ai-disclosure",
+      "title": "AI use is disclosed",
+      "severity": "blocker",
+      "description": "The README (or a linked disclosure file) says which AI tools were used and how, or states that none were used.",
+      "whyItMatters": "The rules require participants to disclose AI use. Missing disclosure can make a project ineligible.",
+      "sourceNote": "LaunchPad Hacks official rules: disclose use of AI tools.",
+      "analyzerId": "aiDisclosure",
+      "fixHint": "Add an 'AI disclosure' section naming each AI tool and what you used it for. Use the Disclosure draft below.",
+      "judgeView": "see-disclosures"
+    },
+    {
+      "id": "third-party-disclosure",
+      "title": "Third-party libraries are disclosed",
+      "severity": "blocker",
+      "description": "Libraries from your dependency manifests are listed in the README or a dependencies document.",
+      "whyItMatters": "The rules require disclosing third-party libraries so judges can tell your work from existing code.",
+      "sourceNote": "LaunchPad Hacks official rules: disclose third-party libraries and resources.",
+      "analyzerId": "thirdParty",
+      "fixHint": "Add a 'Third-party libraries' section listing each runtime dependency and external service.",
+      "params": { "includeDev": false, "passRatio": 0.8 },
+      "judgeView": "see-disclosures"
+    },
+    {
+      "id": "accessible-demo",
+      "title": "Demo is accessible",
+      "severity": "blocker",
+      "description": "A demo video or live demo link is easy to find in the README or repository homepage.",
+      "whyItMatters": "The rules require an accessible demo. Judges usually decide within minutes; no demo means no evaluation.",
+      "sourceNote": "LaunchPad Hacks official rules: provide an accessible demo.",
+      "analyzerId": "demoLink",
+      "fixHint": "Put a public video (YouTube/Vimeo) or live demo link near the top of your README.",
+      "params": { "requireVideo": false },
+      "judgeView": "find-demo"
+    },
+    {
+      "id": "honest-limitations",
+      "title": "Limitations are stated honestly",
+      "severity": "blocker",
+      "description": "The README has a section describing what does not work yet, what is mocked, and known constraints.",
+      "whyItMatters": "The rules ask for honest limitations. It also builds judge trust and pre-empts tough questions.",
+      "sourceNote": "LaunchPad Hacks official rules: be honest about limitations.",
+      "analyzerId": "limitations",
+      "fixHint": "Add a 'Known limitations' section with at least two concrete bullets.",
+      "judgeView": "see-disclosures"
+    },
+    {
+      "id": "setup-steps",
+      "title": "Setup steps are in the README",
+      "severity": "blocker",
+      "description": "The README explains how to install and run the project with concrete commands.",
+      "whyItMatters": "The rules require setup instructions. Judges who cannot run your project score Implementation lower.",
+      "sourceNote": "LaunchPad Hacks official rules: include setup instructions.",
+      "analyzerId": "setup",
+      "fixHint": "Add a 'Getting started' section with the exact install and run commands in code blocks.",
+      "judgeView": "run-it"
+    },
+    {
+      "id": "no-secrets",
+      "title": "No secrets committed",
+      "severity": "blocker",
+      "description": "No API keys, tokens, passwords or .env files are committed to the repository.",
+      "whyItMatters": "The rules forbid secrets in the repo. Leaked keys get abused within minutes of a push.",
+      "sourceNote": "LaunchPad Hacks official rules: do not commit secrets.",
+      "analyzerId": "secrets",
+      "fixHint": "Remove the value, rotate the key now, read it from an environment variable, and add .env to .gitignore."
+    },
+    {
+      "id": "event-window",
+      "title": "Event-window work is identified",
+      "severity": "blocker",
+      "description": "The README states what was built during the hackathon and what (if anything) existed before.",
+      "whyItMatters": "The rules require identifying work done in the event window so judges score only new work.",
+      "sourceNote": "LaunchPad Hacks official rules: identify which work was done during the event.",
+      "analyzerId": "eventWindow",
+      "fixHint": "Add a 'Built during LaunchPad Hacks' section with dates and a list of what was new.",
+      "judgeView": "see-disclosures"
+    },
+    {
+      "id": "readme-present",
+      "title": "README explains the project",
+      "severity": "warning",
+      "description": "A README exists and explains the problem and the solution.",
+      "whyItMatters": "Supports the Usefulness & Impact and Design & Presentation criteria.",
+      "sourceNote": "Judge-Ready recommendation (common Devpost judging practice).",
+      "analyzerId": "readme",
+      "fixHint": "Open the README with one paragraph: the problem, who has it, and what your project does.",
+      "params": { "minWords": 80 },
+      "judgeView": "understand-problem"
+    },
+    {
+      "id": "license",
+      "title": "License is visible",
+      "severity": "warning",
+      "description": "A recognisable open-source license file is present.",
+      "whyItMatters": "Not required by these rules, but judges and sponsors often check reuse rights.",
+      "sourceNote": "Judge-Ready recommendation (not stated in LaunchPad Hacks rules).",
+      "analyzerId": "license",
+      "fixHint": "Add a LICENSE file (MIT is a common choice for hackathon projects).",
+      "params": { "requireOsi": true }
+    },
+    {
+      "id": "env-vars-documented",
+      "title": "Required settings are documented",
+      "severity": "warning",
+      "description": "Every environment variable the code reads appears in .env.example or the README.",
+      "whyItMatters": "Supports 'Implementation & Functionality': judges cannot run what they cannot configure.",
+      "sourceNote": "Judge-Ready recommendation.",
+      "analyzerId": "envVars",
+      "fixHint": "Add a .env.example listing each variable with a placeholder value and a comment.",
+      "judgeView": "run-it"
+    },
+    {
+      "id": "entry-point",
+      "title": "Entry point is findable",
+      "severity": "info",
+      "description": "A judge can tell which file starts the app.",
+      "whyItMatters": "Helps judges review your code quickly.",
+      "sourceNote": "Judge-Ready recommendation.",
+      "analyzerId": "entryPoint",
+      "fixHint": "Mention the main file in your README's project structure section.",
+      "judgeView": "run-it"
+    },
+    {
+      "id": "tech-stack",
+      "title": "Tech stack is stated",
+      "severity": "info",
+      "description": "The README names the main framework.",
+      "whyItMatters": "Judges assess Implementation faster when the stack is explicit.",
+      "sourceNote": "Judge-Ready recommendation.",
+      "analyzerId": "framework",
+      "fixHint": "Add a 'Built with' line naming your framework and key services."
+    },
+    {
+      "id": "external-services",
+      "title": "External services are named",
+      "severity": "info",
+      "description": "Every external API the code calls is mentioned in the docs.",
+      "whyItMatters": "Third-party services are part of third-party disclosure.",
+      "sourceNote": "Judge-Ready recommendation.",
+      "analyzerId": "externalApi",
+      "fixHint": "List each external API in your third-party section."
+    },
+    {
+      "id": "ai-signals",
+      "title": "AI-use evidence in history",
+      "severity": "info",
+      "description": "Looks for AI co-author trailers, AI bot authors, generated-with footers and AI config files.",
+      "whyItMatters": "If your history shows AI use, judges expect your disclosure to match it.",
+      "sourceNote": "Judge-Ready signal check. No AI signal found does not prove no AI was used.",
+      "analyzerId": "aiSignals",
+      "fixHint": "Make sure your AI disclosure names every tool that appears in your commit history.",
+      "judgeView": "see-disclosures"
+    }
+  ]
+}

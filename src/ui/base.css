@@ -1,0 +1,59 @@
+/*
+ * Minimal base layer so the skeleton is usable. The full visual pass (Opus) replaces/extends this file
+ * following docs/DESIGN.md. Use tokens only; no raw colors here.
+ */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--jr-bg); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--jr-page-gradient);
+  background-attachment: fixed;
+  color: var(--jr-text);
+  font-family: var(--jr-font-body);
+  font-size: var(--jr-text-md);
+  line-height: var(--jr-leading-normal);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2 { font-family: var(--jr-font-display); line-height: var(--jr-leading-tight); }
+a { color: var(--jr-brass-300); }
+:focus-visible { outline: none; box-shadow: var(--jr-focus-ring); border-radius: var(--jr-radius-sm); }
+
+.jr-screen { max-width: var(--jr-content-max); margin: 0 auto; padding: var(--jr-space-7) var(--jr-space-5); display: grid; gap: var(--jr-space-5); }
+
+.jr-surface {
+  background: var(--jr-glass-1);
+  -webkit-backdrop-filter: var(--jr-glass-blur);
+  backdrop-filter: var(--jr-glass-blur);
+  border: 1px solid var(--jr-glass-border);
+  border-radius: var(--jr-radius-lg);
+  box-shadow: var(--jr-shadow-2), var(--jr-glass-highlight), var(--jr-glass-innershade);
+  padding: var(--jr-space-5);
+}
+
+.jr-btn {
+  font: inherit;
+  color: var(--jr-text);
+  background: var(--jr-glass-2);
+  border: 1px solid var(--jr-glass-border);
+  border-radius: var(--jr-radius-pill);
+  padding: var(--jr-space-2) var(--jr-space-4);
+  box-shadow: var(--jr-shadow-1), var(--jr-glass-highlight);
+  cursor: pointer;
+  transition: transform var(--jr-dur-fast) var(--jr-ease-out), box-shadow var(--jr-dur-fast) var(--jr-ease-out);
+}
+.jr-btn:hover { transform: var(--jr-lift); }
+.jr-btn:active { transform: none; box-shadow: var(--jr-shadow-pressed); }
+.jr-btn--primary { background: var(--jr-accent-gradient); color: var(--jr-text-on-accent); font-weight: var(--jr-weight-bold); border-color: var(--jr-glass-border-strong); }
+
+.jr-code { font-family: var(--jr-font-mono); font-size: var(--jr-text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.jr-disclaimer { color: var(--jr-text-secondary); font-size: var(--jr-text-sm); }
+[data-status='pass'] { --jr-status: var(--jr-pass); }
+[data-status='warn'] { --jr-status: var(--jr-warn); }
+[data-status='fail'] { --jr-status: var(--jr-fail); }
+[data-status='unknown'] { --jr-status: var(--jr-unknown); }
+
+.jr-sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}

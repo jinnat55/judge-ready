@@ -1,0 +1,170 @@
+/*
+ * Judge-Ready design tokens: "Night Chambers" (ink, brass, and verdict light).
+ * Rationale and usage rules: docs/DESIGN.md. Contrast ratios listed are against --jr-bg-raised (#0B1519).
+ * Every color pairing used for text meets WCAG AA (>= 4.5:1); most exceed AAA (>= 7:1).
+ */
+:root {
+  color-scheme: dark;
+
+  /* ---------- Ink (backgrounds, darkest to lightest) ---------- */
+  --jr-ink-950: #070d10;   /* page base */
+  --jr-ink-900: #0b1519;   /* raised */
+  --jr-ink-850: #0f1d22;
+  --jr-ink-800: #132a31;   /* card */
+  --jr-ink-700: #1a3640;   /* hover / pressed card */
+  --jr-ink-600: #24464f;   /* borders on solid */
+
+  --jr-bg: var(--jr-ink-950);
+  --jr-bg-raised: var(--jr-ink-900);
+  --jr-bg-card: var(--jr-ink-800);
+
+  /* ---------- Text ---------- */
+  --jr-text: #ecf2f1;            /* 16.3:1 */
+  --jr-text-secondary: #a9bcbf;  /* 9.4:1 */
+  --jr-text-muted: #8ca2a6;      /* 6.9:1, still AA on cards (5.6:1) */
+  --jr-text-on-accent: #1b1304;  /* on brass: 9.3:1 */
+
+  /* ---------- Brand accent: brass (the judge's gavel / bench fittings) ---------- */
+  --jr-brass-200: #f3dcae;
+  --jr-brass-300: #e8c88a;
+  --jr-brass-400: #d8b46a;       /* primary accent, 9.4:1 */
+  --jr-brass-500: #c09650;
+  --jr-brass-600: #9c7536;
+  --jr-accent: var(--jr-brass-400);
+  --jr-accent-gradient: linear-gradient(180deg, var(--jr-brass-300) 0%, var(--jr-brass-400) 45%, var(--jr-brass-600) 100%);
+
+  /* ---------- Verdict / status (never rely on color alone: always pair with icon + text) ---------- */
+  --jr-pass: #45d39f;     /* jade, 9.8:1 */
+  --jr-warn: #ff8c42;     /* saffron, 8.0:1 (deliberately more orange than brass) */
+  --jr-fail: #ff6b61;     /* coral, 6.6:1 */
+  --jr-info: #7db7e8;     /* steel blue, 8.6:1 */
+  --jr-unknown: #9aa9b5;  /* slate, 7.7:1 */
+  --jr-pass-glow: rgb(69 211 159 / 0.35);
+  --jr-warn-glow: rgb(255 140 66 / 0.32);
+  --jr-fail-glow: rgb(255 107 97 / 0.35);
+  --jr-info-glow: rgb(125 183 232 / 0.3);
+  --jr-pass-tint: rgb(69 211 159 / 0.12);
+  --jr-warn-tint: rgb(255 140 66 / 0.12);
+  --jr-fail-tint: rgb(255 107 97 / 0.12);
+  --jr-info-tint: rgb(125 183 232 / 0.1);
+
+  /* ---------- Glass surfaces (layered) ---------- */
+  --jr-glass-1: rgb(19 42 49 / 0.55);     /* standard card */
+  --jr-glass-2: rgb(26 54 64 / 0.62);     /* elevated (scorecard, modal) */
+  --jr-glass-3: rgb(36 70 79 / 0.7);      /* top layer (popover, active option) */
+  --jr-glass-blur: blur(18px) saturate(140%);
+  --jr-glass-border: rgb(176 214 224 / 0.12);
+  --jr-glass-border-strong: rgb(216 180 106 / 0.35);  /* brass hairline for hero surfaces */
+  --jr-glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.07);      /* top edge light catch */
+  --jr-glass-innershade: inset 0 -1px 0 rgb(0 0 0 / 0.35);          /* bottom edge */
+
+  /* ---------- Depth (3D) shadows: ambient + key light, cool-tinted ---------- */
+  --jr-shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(2 8 10 / 0.35);
+  --jr-shadow-2: 0 2px 4px rgb(0 0 0 / 0.4), 0 12px 28px rgb(2 8 10 / 0.45), 0 24px 48px -12px rgb(2 8 10 / 0.5);
+  --jr-shadow-3: 0 4px 8px rgb(0 0 0 / 0.45), 0 24px 56px rgb(2 8 10 / 0.55), 0 48px 96px -24px rgb(0 0 0 / 0.6);
+  --jr-shadow-pressed: inset 0 2px 6px rgb(0 0 0 / 0.45);
+  --jr-glow-accent: 0 0 0 1px rgb(216 180 106 / 0.4), 0 8px 32px rgb(216 180 106 / 0.18);
+
+  /* ---------- Page atmosphere ---------- */
+  --jr-page-gradient:
+    radial-gradient(1200px 600px at 15% -10%, rgb(40 92 104 / 0.35), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgb(216 180 106 / 0.08), transparent 55%),
+    linear-gradient(180deg, var(--jr-ink-950) 0%, #050a0c 100%);
+  --jr-noise-opacity: 0.035; /* optional SVG grain overlay; keep subtle */
+
+  /* ---------- Typography ---------- */
+  --jr-font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --jr-font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --jr-font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Type scale (1.25 major third; fluid for display sizes) */
+  --jr-text-xs: 0.75rem;    /* 12 */
+  --jr-text-sm: 0.875rem;   /* 14 */
+  --jr-text-md: 1rem;       /* 16 base */
+  --jr-text-lg: 1.25rem;    /* 20 */
+  --jr-text-xl: 1.5625rem;  /* 25 */
+  --jr-text-2xl: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem);
+  --jr-text-3xl: clamp(2.25rem, 1.7rem + 2.4vw, 3.25rem);
+  --jr-text-score: clamp(4rem, 3rem + 5vw, 6.5rem);  /* readiness number */
+  --jr-leading-tight: 1.15;
+  --jr-leading-normal: 1.55;
+  --jr-weight-regular: 400;
+  --jr-weight-medium: 550;
+  --jr-weight-bold: 700;
+  --jr-tracking-caps: 0.08em;
+
+  /* ---------- Spacing (4px base) ---------- */
+  --jr-space-1: 0.25rem;
+  --jr-space-2: 0.5rem;
+  --jr-space-3: 0.75rem;
+  --jr-space-4: 1rem;
+  --jr-space-5: 1.5rem;
+  --jr-space-6: 2rem;
+  --jr-space-7: 3rem;
+  --jr-space-8: 4rem;
+  --jr-space-9: 6rem;
+  --jr-content-max: 72rem;
+  --jr-reading-max: 44rem;
+
+  /* ---------- Radii ---------- */
+  --jr-radius-sm: 6px;
+  --jr-radius-md: 12px;
+  --jr-radius-lg: 18px;
+  --jr-radius-xl: 28px;
+  --jr-radius-pill: 999px;
+
+  /* ---------- Motion ---------- */
+  --jr-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --jr-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --jr-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);  /* small overshoot for verdict chip only */
+  --jr-dur-instant: 80ms;
+  --jr-dur-fast: 160ms;
+  --jr-dur-base: 240ms;
+  --jr-dur-slow: 420ms;
+  --jr-dur-score: 1200ms;   /* readiness dial count-up */
+  --jr-stagger: 60ms;       /* list item entrance stagger */
+  --jr-lift: translateY(-2px);   /* hover lift for cards/buttons */
+  --jr-tilt-max: 4deg;      /* max pointer tilt on hero scorecard */
+
+  /* ---------- Focus (visible on every surface; 12.9:1 vs raised bg) ---------- */
+  --jr-focus-color: #8fe3ff;
+  --jr-focus-ring: 0 0 0 2px var(--jr-bg), 0 0 0 4px var(--jr-focus-color);
+
+  /* ---------- Z layers ---------- */
+  --jr-z-base: 0;
+  --jr-z-raised: 10;
+  --jr-z-sticky: 100;
+  --jr-z-toast: 1000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --jr-dur-instant: 0ms;
+    --jr-dur-fast: 0ms;
+    --jr-dur-base: 0ms;
+    --jr-dur-slow: 0ms;
+    --jr-dur-score: 0ms;
+    --jr-stagger: 0ms;
+    --jr-lift: none;
+    --jr-tilt-max: 0deg;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --jr-glass-1: var(--jr-ink-800);
+    --jr-glass-2: var(--jr-ink-700);
+    --jr-glass-3: var(--jr-ink-600);
+    --jr-glass-border: rgb(236 242 241 / 0.45);
+    --jr-text-muted: var(--jr-text-secondary);
+  }
+}
+
+/* Fallback when backdrop-filter is unsupported: solid surfaces keep contrast. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --jr-glass-1: var(--jr-ink-800);
+    --jr-glass-2: var(--jr-ink-700);
+    --jr-glass-3: var(--jr-ink-600);
+  }
+}

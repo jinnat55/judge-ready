@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "repo": {
+    "owner": "example-team",
+    "repo": "trail-buddy"
+  },
+  "defaultBranch": "main",
+  "sha": "a6f0c1e9d2b34f5a8c7e6d5b4a3f2e1d0c9b8a71",
+  "description": "See the weather along your whole hiking trail on one map.",
+  "homepage": "https://trail-buddy-demo.vercel.app",
+  "githubLicenseSpdx": "MIT",
+  "topics": [
+    "hackathon",
+    "weather",
+    "maps"
+  ],
+  "tree": [
+    {
+      "path": ".env.example",
+      "type": "blob",
+      "size": 109
+    },
+    {
+      "path": "CLAUDE.md",
+      "type": "blob",
+      "size": 96
+    },
+    {
+      "path": "LICENSE",
+      "type": "blob",
+      "size": 606
+    },
+    {
+      "path": "README.md",
+      "type": "blob",
+      "size": 1493
+    },
+    {
+      "path": "index.html",
+      "type": "blob",
+      "size": 207
+    },
+    {
+      "path": "package-lock.json",
+      "type": "blob",
+      "size": 1200
+    },
+    {
+      "path": "package.json",
+      "type": "blob",
+      "size": 528
+    },
+    {
+      "path": "public",
+      "type": "tree"
+    },
+    {
+      "path": "public/icon.png",
+      "type": "blob",
+      "size": 1200
+    },
+    {
+      "path": "src",
+      "type": "tree"
+    },
+    {
+      "path": "src/App.tsx",
+      "type": "blob",
+      "size": 311
+    },
+    {
+      "path": "src/api",
+      "type": "tree"
+    },
+    {
+      "path": "src/api/geocode.ts",
+      "type": "blob",
+      "size": 228
+    },
+    {
+      "path": "src/api/weather.test.ts",
+      "type": "blob",
+      "size": 1200
+    },
+    {
+      "path": "src/api/weather.ts",
+      "type": "blob",
+      "size": 524
+    },
+    {
+      "path": "src/main.tsx",
+      "type": "blob",
+      "size": 166
+    },
+    {
+      "path": "src/map",
+      "type": "tree"
+    },
+    {
+      "path": "src/map/TrailMap.tsx",
+      "type": "blob",
+      "size": 325
+    },
+    {
+      "path": "src/styles.css",
+      "type": "blob",
+      "size": 1200
+    },
+    {
+      "path": "tsconfig.json",
+      "type": "blob",
+      "size": 1200
+    },
+    {
+      "path": "vite.config.ts",
+      "type": "blob",
+      "size": 133
+    }
+  ],
+  "files": {
+    "README.md": "# TrailBuddy\n\nHikers often check three different apps before a trip: a map, a weather forecast and a trail report. TrailBuddy puts the\nforecast for every point along a trail on one interactive map, so you can see where the wind and rain will be before you\nleave, and pick the safest start time.\n\n## Demo\n\n- Video (2:45): https://www.youtube.com/watch?v=dQw4w9WgXcQ\n- Live demo: [trail-buddy-demo.vercel.app](https://trail-buddy-demo.vercel.app)\n\n## Getting started\n\n1. Install Node.js 20 or newer.\n2. Run the commands below.\n\n```bash\nnpm install\ncp .env.example .env   # add your MapTiler key\nnpm run dev\n```\n\nThe app starts from `src/main.tsx`.\n\n## Built with\n\n- React and react-dom for the UI, Vite for the build\n- leaflet for the interactive map\n- dayjs for date formatting\n- zod for validating API responses\n- Open-Meteo forecast API (api.open-meteo.com), no key needed\n- MapTiler geocoding API (api.maptiler.com)\n\n## AI disclosure\n\nWe used Claude Code (Anthropic) to scaffold components and write tests, and GitHub Copilot for autocomplete.\nAll product decisions and the final review were ours.\n\n## Known limitations\n\n- Forecasts are hourly; short storms between hours are not shown.\n- Trails must be uploaded as GPX; we do not search trail databases yet.\n- The map needs an internet connection; there is no offline mode.\n\n## Built during LaunchPad Hacks\n\nEverything in this repository was built during the hackathon, from 20 to 22 November 2026. No code existed before.\n\n## License\n\nMIT\n",
+    "LICENSE": "MIT License\n\nCopyright (c) 2026 Example Team\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND.\n",
+    "package.json": "{\n  \"name\": \"trail-buddy\",\n  \"private\": true,\n  \"version\": \"0.1.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"tsc -b && vite build\",\n    \"preview\": \"vite preview\",\n    \"test\": \"vitest run\"\n  },\n  \"dependencies\": {\n    \"react\": \"^18.3.1\",\n    \"react-dom\": \"^18.3.1\",\n    \"leaflet\": \"^1.9.4\",\n    \"dayjs\": \"^1.11.13\",\n    \"zod\": \"^3.23.8\"\n  },\n  \"devDependencies\": {\n    \"vite\": \"^6.0.0\",\n    \"typescript\": \"~5.6.3\",\n    \"@vitejs/plugin-react\": \"^4.3.4\",\n    \"vitest\": \"^3.0.0\"\n  },\n  \"license\": \"MIT\"\n}\n",
+    ".env.example": "# MapTiler key for geocoding (free tier): https://www.maptiler.com/\nVITE_MAPTILER_KEY=your_maptiler_key_here\n",
+    "CLAUDE.md": "# Project notes for Claude Code\n\n- Use React function components.\n- Keep API calls in src/api/.\n",
+    "index.html": "<!doctype html>\n<html lang=\"en\">\n  <head><meta charset=\"UTF-8\" /><title>TrailBuddy</title></head>\n  <body>\n    <div id=\"root\"></div>\n    <script type=\"module\" src=\"/src/main.tsx\"></script>\n  </body>\n</html>\n",
+    "src/main.tsx": "import React from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App } from './App';\n\ncreateRoot(document.getElementById('root')!).render(<App />);\n",
+    "src/App.tsx": "import { useEffect, useState } from 'react';\nimport { TrailMap } from './map/TrailMap';\nimport { getForecast } from './api/weather';\n\nexport function App() {\n  const [points, setPoints] = useState([]);\n  useEffect(() => { getForecast(46.5, 8.0).then(setPoints); }, []);\n  return <TrailMap points={points} />;\n}\n",
+    "src/api/weather.ts": "import { z } from 'zod';\nimport dayjs from 'dayjs';\n\nconst Forecast = z.object({ hourly: z.object({ time: z.array(z.string()), temperature_2m: z.array(z.number()) }) });\n\nexport async function getForecast(lat: number, lon: number) {\n  const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m`);\n  const data = Forecast.parse(await res.json());\n  return data.hourly.time.map((t, i) => ({ time: dayjs(t).format('HH:mm'), temp: data.hourly.temperature_2m[i] }));\n}\n",
+    "src/api/geocode.ts": "const key = import.meta.env.VITE_MAPTILER_KEY;\n\nexport async function geocode(query: string) {\n  const res = await fetch(`https://api.maptiler.com/geocoding/${encodeURIComponent(query)}.json?key=${key}`);\n  return res.json();\n}\n",
+    "src/map/TrailMap.tsx": "import L from 'leaflet';\nimport { useEffect, useRef } from 'react';\n\nexport function TrailMap({ points }: { points: unknown[] }) {\n  const ref = useRef<HTMLDivElement>(null);\n  useEffect(() => { if (ref.current) L.map(ref.current).setView([46.5, 8.0], 11); }, [points]);\n  return <div ref={ref} style={{ height: 480 }} />;\n}\n",
+    "vite.config.ts": "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\n\nexport default defineConfig({ plugins: [react()] });\n"
+  },
+  "skippedFiles": [],
+  "commits": [
+    {
+      "sha": "a6f0c1e9d2b34f5a8c7e6d5b4a3f2e1d0c9b8a71",
+      "message": "Add known limitations and event-window section to README",
+      "authorName": "Alex Rivera",
+      "authorEmail": "alex@example.com",
+      "authorLogin": "example-alex",
+      "authorType": "User",
+      "authoredAt": "2026-11-22T18:40:00Z",
+      "committedAt": "2026-11-22T18:40:00Z",
+      "trailers": []
+    },
+    {
+      "sha": "b5e9d0c8b7a6f5e4d3c2b1a09f8e7d6c5b4a3f22",
+      "message": "Validate forecast responses with zod\n\nCo-Authored-By: Claude Opus <noreply@anthropic.com>",
+      "authorName": "Alex Rivera",
+      "authorEmail": "alex@example.com",
+      "authorLogin": "example-alex",
+      "authorType": "User",
+      "authoredAt": "2026-11-22T11:05:00Z",
+      "committedAt": "2026-11-22T11:05:00Z",
+      "trailers": [
+        {
+          "key": "Co-Authored-By",
+          "value": "Claude Opus <noreply@anthropic.com>"
+        }
+      ]
+    },
+    {
+      "sha": "c4d8c9b7a6f5e4d3c2b1a0f9e8d7c6b5a4f3e2d3",
+      "message": "Add geocoding search\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude Opus <noreply@anthropic.com>",
+      "authorName": "Sam Okafor",
+      "authorEmail": "sam@example.com",
+      "authorLogin": "example-sam",
+      "authorType": "User",
+      "authoredAt": "2026-11-21T20:15:00Z",
+      "committedAt": "2026-11-21T20:15:00Z",
+      "trailers": [
+        {
+          "key": "Co-Authored-By",
+          "value": "Claude Opus <noreply@anthropic.com>"
+        }
+      ]
+    },
+    {
+      "sha": "d3c7b8a6f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c4",
+      "message": "Render trail map with leaflet",
+      "authorName": "Sam Okafor",
+      "authorEmail": "sam@example.com",
+      "authorLogin": "example-sam",
+      "authorType": "User",
+      "authoredAt": "2026-11-21T09:30:00Z",
+      "committedAt": "2026-11-21T09:30:00Z",
+      "trailers": []
+    },
+    {
+      "sha": "e2b6a7f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b5",
+      "message": "Fetch hourly forecast from Open-Meteo",
+      "authorName": "Alex Rivera",
+      "authorEmail": "alex@example.com",
+      "authorLogin": "example-alex",
+      "authorType": "User",
+      "authoredAt": "2026-11-20T16:00:00Z",
+      "committedAt": "2026-11-20T16:00:00Z",
+      "trailers": []
+    },
+    {
+      "sha": "f1a5f6e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a6",
+      "message": "Initial commit: Vite + React scaffold",
+      "authorName": "Alex Rivera",
+      "authorEmail": "alex@example.com",
+      "authorLogin": "example-alex",
+      "authorType": "User",
+      "authoredAt": "2026-11-20T10:02:00Z",
+      "committedAt": "2026-11-20T10:02:00Z",
+      "trailers": []
+    }
+  ],
+  "languages": {
+    "TypeScript": 7,
+    "HTML": 1,
+    "CSS": 1
+  },
+  "fetchedAt": "2026-12-03T00:00:00Z",
+  "source": "fixture",
+  "truncated": {
+    "tree": false,
+    "files": false,
+    "commits": false
+  },
+  "apiRequestsUsed": 0
+}

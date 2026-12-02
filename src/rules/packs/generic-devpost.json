@@ -1,0 +1,155 @@
+{
+  "id": "generic-devpost",
+  "name": "Generic Devpost hackathon",
+  "version": "1.0.0",
+  "description": "Common requirements across Devpost hackathons. Always check your event's official rules.",
+  "event": {
+    "name": "a Devpost hackathon",
+    "url": null,
+    "host": null,
+    "startsAt": null,
+    "endsAt": null,
+    "studentOnly": null
+  },
+  "judgingCriteria": [
+    { "id": "technology", "name": "Technological implementation", "weight": 1 },
+    { "id": "design", "name": "Design", "weight": 1 },
+    { "id": "impact", "name": "Potential impact", "weight": 1 },
+    { "id": "idea", "name": "Quality of the idea", "weight": 1 }
+  ],
+  "verifiedAt": null,
+  "rules": [
+    {
+      "id": "public-repo",
+      "title": "Repository is public",
+      "severity": "blocker",
+      "description": "Judges can open the code repository without signing in.",
+      "whyItMatters": "Most Devpost hackathons require a public code repository URL.",
+      "sourceNote": "Common Devpost submission requirement.",
+      "analyzerId": "publicRepo",
+      "fixHint": "Make the repository public in GitHub Settings > General > Danger Zone before the deadline."
+    },
+    {
+      "id": "osi-license",
+      "title": "Visible open-source license",
+      "severity": "blocker",
+      "description": "An OSI-approved license file is present at the repository root.",
+      "whyItMatters": "Many Devpost hackathons require an OSI-approved license visible in the repo.",
+      "sourceNote": "Common Devpost requirement (e.g. open-source category rules).",
+      "analyzerId": "license",
+      "fixHint": "Add a LICENSE file with an OSI-approved license such as MIT or Apache-2.0.",
+      "params": { "requireOsi": true }
+    },
+    {
+      "id": "readme-setup",
+      "title": "README with setup instructions",
+      "severity": "blocker",
+      "description": "The README explains how to install and run the project.",
+      "whyItMatters": "Judges must be able to test the project.",
+      "sourceNote": "Common Devpost requirement.",
+      "analyzerId": "setup",
+      "fixHint": "Add a 'Getting started' section with exact commands.",
+      "judgeView": "run-it"
+    },
+    {
+      "id": "demo-video",
+      "title": "Demo video link",
+      "severity": "blocker",
+      "description": "A public demo video (YouTube or Vimeo) is linked.",
+      "whyItMatters": "Most Devpost hackathons require a demo video, usually 3 minutes or less, on YouTube or Vimeo.",
+      "sourceNote": "Common Devpost requirement.",
+      "analyzerId": "demoLink",
+      "fixHint": "Upload a public demo video and link it near the top of the README.",
+      "params": { "requireVideo": true },
+      "judgeView": "find-demo"
+    },
+    {
+      "id": "ai-disclosure",
+      "title": "AI use is disclosed",
+      "severity": "warning",
+      "description": "The README says which AI tools were used, or that none were.",
+      "whyItMatters": "A growing number of hackathons require AI disclosure; check your event's rules.",
+      "sourceNote": "Required where the event rules ask for it.",
+      "analyzerId": "aiDisclosure",
+      "fixHint": "Add an 'AI disclosure' section. Use the Disclosure draft below.",
+      "judgeView": "see-disclosures"
+    },
+    {
+      "id": "no-secrets",
+      "title": "No secrets committed",
+      "severity": "blocker",
+      "description": "No API keys, tokens, passwords or .env files are committed.",
+      "whyItMatters": "Leaked keys are abused quickly and reflect badly on the project.",
+      "sourceNote": "Security best practice; many rules forbid it.",
+      "analyzerId": "secrets",
+      "fixHint": "Remove the value, rotate the key, and load it from an environment variable."
+    },
+    {
+      "id": "readme-present",
+      "title": "README explains the project",
+      "severity": "warning",
+      "description": "A README exists and explains the problem and solution.",
+      "whyItMatters": "Judges read the README first.",
+      "sourceNote": "Judge-Ready recommendation.",
+      "analyzerId": "readme",
+      "fixHint": "Open the README with the problem and what your project does.",
+      "params": { "minWords": 80 },
+      "judgeView": "understand-problem"
+    },
+    {
+      "id": "third-party-disclosure",
+      "title": "Third-party libraries listed",
+      "severity": "info",
+      "description": "Dependencies are listed in the README or a dependencies doc.",
+      "whyItMatters": "Helps judges see what you built versus reused.",
+      "sourceNote": "Judge-Ready recommendation.",
+      "analyzerId": "thirdParty",
+      "fixHint": "Add a 'Built with' section listing your main libraries.",
+      "params": { "includeDev": false, "passRatio": 0.8 },
+      "judgeView": "see-disclosures"
+    },
+    {
+      "id": "limitations",
+      "title": "Limitations stated",
+      "severity": "info",
+      "description": "The README has a known-limitations section.",
+      "whyItMatters": "Honesty builds judge trust.",
+      "sourceNote": "Judge-Ready recommendation.",
+      "analyzerId": "limitations",
+      "fixHint": "Add a 'Known limitations' section."
+    },
+    {
+      "id": "env-vars-documented",
+      "title": "Required settings documented",
+      "severity": "warning",
+      "description": "Environment variables are listed in .env.example or the README.",
+      "whyItMatters": "Judges cannot run what they cannot configure.",
+      "sourceNote": "Judge-Ready recommendation.",
+      "analyzerId": "envVars",
+      "fixHint": "Add a .env.example file.",
+      "judgeView": "run-it"
+    },
+    {
+      "id": "entry-point",
+      "title": "Entry point is findable",
+      "severity": "info",
+      "description": "A judge can tell which file starts the app.",
+      "whyItMatters": "Speeds up code review.",
+      "sourceNote": "Judge-Ready recommendation.",
+      "analyzerId": "entryPoint",
+      "fixHint": "Name the main file in your README.",
+      "judgeView": "run-it"
+    },
+    {
+      "id": "ai-signals",
+      "title": "AI-use evidence in history",
+      "severity": "info",
+      "description": "Looks for AI co-author trailers, AI bot authors, generated-with footers and AI config files.",
+      "whyItMatters": "Disclosure should match what the history shows.",
+      "sourceNote": "Judge-Ready signal check. No AI signal found does not prove no AI was used.",
+      "analyzerId": "aiSignals",
+      "fixHint": "Make sure your AI disclosure names every tool in your history.",
+      "judgeView": "see-disclosures"
+    }
+  ]
+}

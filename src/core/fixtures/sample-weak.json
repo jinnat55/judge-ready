@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "repo": {
+    "owner": "example-team",
+    "repo": "quick-notes"
+  },
+  "defaultBranch": "master",
+  "sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+  "description": null,
+  "homepage": null,
+  "githubLicenseSpdx": null,
+  "topics": [],
+  "tree": [
+    {
+      "path": ".env",
+      "type": "blob",
+      "size": 1200
+    },
+    {
+      "path": "README.md",
+      "type": "blob",
+      "size": 67
+    },
+    {
+      "path": "app.py",
+      "type": "blob",
+      "size": 611
+    },
+    {
+      "path": "requirements.txt",
+      "type": "blob",
+      "size": 49
+    },
+    {
+      "path": "static",
+      "type": "tree"
+    },
+    {
+      "path": "static/logo.png",
+      "type": "blob",
+      "size": 1200
+    },
+    {
+      "path": "templates",
+      "type": "tree"
+    },
+    {
+      "path": "templates/index.html",
+      "type": "blob",
+      "size": 97
+    }
+  ],
+  "files": {
+    "README.md": "# quick-notes\n\nA notes app that summarises your notes.\n\nrun app.py\n",
+    "requirements.txt": "flask==3.0.3\nrequests>=2.31\nopenai\npython-dotenv\n",
+    "app.py": "import os\nimport requests\nfrom flask import Flask, request, jsonify\nfrom openai import OpenAI\n\napp = Flask(__name__)\nclient = OpenAI(api_key=os.environ.get(\"OPENAI_API_KEY\"))\nDB_URL = os.getenv(\"DATABASE_URL\")\n\n# TODO move to env before demo\nSUMMARY_API_KEY = \"q7Rk2LmZ9vX4pT8wB3nC6yH1\"\n\n\n@app.route(\"/summarise\", methods=[\"POST\"])\ndef summarise():\n    text = request.json[\"text\"]\n    r = requests.post(\"https://api.openai.com/v1/chat/completions\", json={\"model\": \"gpt-4o-mini\", \"messages\": [{\"role\": \"user\", \"content\": text}]})\n    return jsonify(r.json())\n\n\nif __name__ == \"__main__\":\n    app.run(debug=True)\n",
+    "templates/index.html": "<!doctype html>\n<html><body><textarea id=\"t\"></textarea><button>Summarise</button></body></html>\n"
+  },
+  "skippedFiles": [],
+  "commits": [
+    {
+      "sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+      "message": "fix bug\n\nCo-Authored-By: Cursor Agent <cursoragent@cursor.com>",
+      "authorName": "jdoe",
+      "authorEmail": "jdoe@example.com",
+      "authorLogin": "example-jdoe",
+      "authorType": "User",
+      "authoredAt": "2026-11-22T23:58:00Z",
+      "committedAt": "2026-11-22T23:58:00Z",
+      "trailers": [
+        {
+          "key": "Co-Authored-By",
+          "value": "Cursor Agent <cursoragent@cursor.com>"
+        }
+      ]
+    },
+    {
+      "sha": "2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e",
+      "message": "add summarise endpoint",
+      "authorName": "jdoe",
+      "authorEmail": "jdoe@example.com",
+      "authorLogin": "example-jdoe",
+      "authorType": "User",
+      "authoredAt": "2026-11-21T14:00:00Z",
+      "committedAt": "2026-11-21T14:00:00Z",
+      "trailers": []
+    },
+    {
+      "sha": "3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f",
+      "message": "first version",
+      "authorName": "jdoe",
+      "authorEmail": "jdoe@example.com",
+      "authorLogin": "example-jdoe",
+      "authorType": "User",
+      "authoredAt": "2026-10-02T09:00:00Z",
+      "committedAt": "2026-10-02T09:00:00Z",
+      "trailers": []
+    }
+  ],
+  "languages": {
+    "Python": 1,
+    "HTML": 1
+  },
+  "fetchedAt": "2026-12-03T00:00:00Z",
+  "source": "fixture",
+  "truncated": {
+    "tree": false,
+    "files": false,
+    "commits": false
+  },
+  "apiRequestsUsed": 0
+}
