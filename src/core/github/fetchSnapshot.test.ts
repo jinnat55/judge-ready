@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fetchSnapshot, readRateLimit } from './fetchSnapshot';
 import { JudgeReadyError } from '../errors';
 import { MAX_TOTAL_BYTES } from '../config';
+import { cachedSnapshotCount, clearSnapshotCache } from './cache';
 
 /** A tiny fake of api.github.com + raw.githubusercontent.com. No real network. */
 interface Fake {
@@ -66,8 +67,9 @@ const rawCalls = (f: Fake) => f.calls.filter((c) => c.url.startsWith('https://ra
 const RAW = { 'README.md': '# Hi', 'src/main.ts': 'console.log(1)' };
 
 beforeEach(() => {
-  // the default cache is globalThis.sessionStorage; make sure tests never see each other's entries
+  // the cache is tab memory; make sure tests never see each other's entries
   (globalThis as { sessionStorage?: unknown }).sessionStorage = undefined;
+  clearSnapshotCache();
 });
 
 async function expectCode(p: Promise<unknown>, code: string): Promise<JudgeReadyError> {
@@ -111,7 +113,7 @@ describe('fetchSnapshot', () => {
   });
 
   it('makes 2 api requests and returns source="cache" when the head sha is cached', async () => {
-    installMemorySession();
+    const session = installMemorySession();
     const f1 = makeFake({ raw: RAW });
     await fetchSnapshot(REF, { fetchImpl: f1.fetchImpl });
     const f2 = makeFake({ raw: RAW });
@@ -122,6 +124,24 @@ describe('fetchSnapshot', () => {
     expect(snapshot.source).toBe('cache');
     expect(snapshot.apiRequestsUsed).toBe(2);
     expect(events).toContain('done:true');
+    // privacy: the cache is tab memory only; nothing (no file text) is written to sessionStorage
+    expect(session.size).toBe(0);
+    expect(cachedSnapshotCount()).toBe(1);
+    expect(clearSnapshotCache()).toBe(1);
+    expect(cachedSnapshotCount()).toBe(0);
+  });
+
+  it('clearSnapshotCache also removes entries left in sessionStorage by older builds', () => {
+    const m = new Map<string, string>([['jr:snapshot:v1:a/b@x', '{}'], ['other', '1']]);
+    (globalThis as { sessionStorage?: unknown }).sessionStorage = {
+      get length() { return m.size; },
+      key: (i: number) => [...m.keys()][i] ?? null,
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+    };
+    expect(clearSnapshotCache()).toBe(1);
+    expect([...m.keys()]).toEqual(['other']);
   });
 
   it('never sends the Authorization header to raw.githubusercontent.com (and sends it to the API)', async () => {

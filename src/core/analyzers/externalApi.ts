@@ -24,7 +24,8 @@ export const SDK_HOSTS: Readonly<Record<string, string>> = {
   'firebase': 'firebaseio.com', 'firebase/app': 'firebaseio.com', '@supabase/supabase-js': 'supabase.co', 'supabase': 'supabase.co',
   'stripe': 'api.stripe.com', 'twilio': 'api.twilio.com', '@huggingface/inference': 'api-inference.huggingface.co',
   'huggingface_hub': 'huggingface.co', 'groq-sdk': 'api.groq.com', 'groq': 'api.groq.com', 'cohere': 'api.cohere.ai',
-  'replicate': 'api.replicate.com', 'mongodb': 'mongodb.net', 'pymongo': 'mongodb.net', '@vercel/ai': 'vercel.com', 'ai': 'vercel.com',
+  'replicate': 'api.replicate.com', 'mongodb': 'mongodb.net', 'pymongo': 'mongodb.net',
+  // Not listed on purpose: the Vercel AI SDK ('ai', '@ai-sdk/*') calls whichever model provider is configured, not vercel.com.
 };
 /** Hosts never reported (local, docs, schema URLs). */
 export const IGNORED_HOSTS_RE = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|example\.(com|org)|www\.w3\.org|schemas?\..*|json-schema\.org)$/i;
@@ -147,7 +148,8 @@ export const checkExternalApi: AnalyzerFn = (ctx) => {
   const dynamic = calls.filter((c) => c.host === null);
   if (calls.length === 0) return outcome.pass('No calls to external services were found in the code that was read.');
   const docs = allDocsText(ctx.snapshot);
-  const missing = known.filter((c) => !hostMentioned(docs, c));
+  const missing = uniqueByHost(known.filter((c) => !hostMentioned(docs, c)));
+  const knownHosts = new Set(known.map((c) => c.host)).size;
   const toEvidence = (c: ExternalApiFact): Evidence => ({
     label: `${c.sdk ? `${c.sdk} SDK` : c.host ?? 'dynamic URL'} via ${c.via}`,
     path: c.refs[0]?.path,
@@ -156,11 +158,22 @@ export const checkExternalApi: AnalyzerFn = (ctx) => {
   });
   const dynNote = dynamic.length > 0 ? ` ${dynamic.length} call${dynamic.length === 1 ? ' uses a' : 's use'} dynamic URL${dynamic.length === 1 ? '' : 's'} and could not be matched to a service.` : '';
   if (missing.length === 0) {
-    return outcome.pass(`${known.length} external service${known.length === 1 ? ' is' : 's are'} named in the README or docs.${dynNote}`, calls.slice(0, 10).map(toEvidence));
+    return outcome.pass(`${knownHosts} external service${knownHosts === 1 ? ' is' : 's are'} named in the README or docs.${dynNote}`, calls.slice(0, 10).map(toEvidence));
   }
-  const names = missing.slice(0, 5).map((c) => c.sdk ?? c.host).join(', ');
+  const names = missing.slice(0, 5).map((c) => c.host).join(', ');
   return outcome.warn(
     `The code calls external services that the README does not mention: ${names}${missing.length > 5 ? ', ...' : ''}. Judges should know what leaves your app.${dynNote}`,
     missing.slice(0, 10).map(toEvidence),
   );
 };
+
+/** One entry per host (a fetch to api.openai.com and the openai SDK are the same service). */
+function uniqueByHost(calls: ExternalApiFact[]): ExternalApiFact[] {
+  const seen = new Set<string>();
+  return calls.filter((c) => {
+    const k = c.host ?? '';
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}

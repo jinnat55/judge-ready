@@ -78,8 +78,8 @@ export function buildScoreCard(findings: readonly Finding[], facts: RepoFacts, s
  *  run-it:             'Can a judge run it from the README?'
  *      yes: setup-type finding pass AND >= 1 entry point; partly: run commands exist but not in README, or setup warn; no: otherwise.
  *  understand-problem: 'Can a judge understand the problem it solves?'
- *      yes: description non-empty OR README preamble >= 30 words OR a PROBLEM_HEADING section with >= 30 words;
- *      partly: README exists but only shorter text; no: no README and no description.
+ *      yes: README preamble >= 30 words OR a PROBLEM_HEADING section with >= 30 words;
+ *      partly: only the repo description, or a README with shorter text; no: no README and no description.
  *  see-disclosures:    'Can a judge see the required disclosures?'
  *      yes: all findings whose rule.judgeView === 'see-disclosures' pass; partly: none fail; no: any fail.
  * relatedRuleIds: ids of pack rules with matching judgeView.
@@ -128,12 +128,13 @@ export function buildJudgeView(findings: readonly Finding[], facts: RepoFacts, s
   const problemSection = facts.readmeSections.find((s) => s.level > 0 && PROBLEM_HEADING_RE.test(s.heading) && countWords(s.body) >= 30);
   const hasDescription = (snapshot.description ?? '').trim() !== '';
   let understand: { answer: JudgeAnswer; detail: string };
-  if (hasDescription) {
-    understand = { answer: 'yes', detail: `The repository description says: "${(snapshot.description ?? '').trim().slice(0, 100)}".` };
-  } else if (introWords(facts.readmeSections) >= 30) {
+  const desc = (snapshot.description ?? '').trim().replace(/[.!?]+$/, '');
+  if (introWords(facts.readmeSections) >= 30) {
     understand = { answer: 'yes', detail: `The opening of ${readmePath ?? 'the README'} explains the project in ${introWords(facts.readmeSections)} words.` };
   } else if (problemSection) {
     understand = { answer: 'yes', detail: `The "${problemSection.heading}" section of ${readmePath ?? 'the README'} explains the problem.` };
+  } else if (hasDescription) {
+    understand = { answer: 'partly', detail: `Only the one-line repository description states it ("${desc.slice(0, 100)}"). Open the README with a short paragraph on the problem too.` };
   } else if (readmePath) {
     understand = { answer: 'partly', detail: `${readmePath} exists but has no clear problem statement. Open it with one paragraph on the problem and your solution.` };
   } else {

@@ -12,10 +12,26 @@
     "studentOnly": null
   },
   "judgingCriteria": [
-    { "id": "technology", "name": "Technological implementation", "weight": 1 },
-    { "id": "design", "name": "Design", "weight": 1 },
-    { "id": "impact", "name": "Potential impact", "weight": 1 },
-    { "id": "idea", "name": "Quality of the idea", "weight": 1 }
+    {
+      "id": "technology",
+      "name": "Technological implementation",
+      "weight": 1
+    },
+    {
+      "id": "design",
+      "name": "Design",
+      "weight": 1
+    },
+    {
+      "id": "impact",
+      "name": "Potential impact",
+      "weight": 1
+    },
+    {
+      "id": "idea",
+      "name": "Quality of the idea",
+      "weight": 1
+    }
   ],
   "verifiedAt": null,
   "rules": [
@@ -38,7 +54,9 @@
       "sourceNote": "Common Devpost requirement (e.g. open-source category rules).",
       "analyzerId": "license",
       "fixHint": "Add a LICENSE file with an OSI-approved license such as MIT or Apache-2.0.",
-      "params": { "requireOsi": true }
+      "params": {
+        "requireOsi": true
+      }
     },
     {
       "id": "readme-setup",
@@ -60,7 +78,9 @@
       "sourceNote": "Common Devpost requirement.",
       "analyzerId": "demoLink",
       "fixHint": "Upload a public demo video and link it near the top of the README.",
-      "params": { "requireVideo": true },
+      "params": {
+        "requireVideo": true
+      },
       "judgeView": "find-demo"
     },
     {
@@ -78,7 +98,7 @@
       "id": "no-secrets",
       "title": "No secrets committed",
       "severity": "blocker",
-      "description": "No API keys, tokens, passwords or .env files are committed.",
+      "description": "Flags patterns resembling common secrets (API keys, tokens, passwords) and committed .env files in the files that were read.",
       "whyItMatters": "Leaked keys are abused quickly and reflect badly on the project.",
       "sourceNote": "Security best practice; many rules forbid it.",
       "analyzerId": "secrets",
@@ -93,19 +113,24 @@
       "sourceNote": "Judge-Ready recommendation.",
       "analyzerId": "readme",
       "fixHint": "Open the README with the problem and what your project does.",
-      "params": { "minWords": 80 },
+      "params": {
+        "minWords": 80
+      },
       "judgeView": "understand-problem"
     },
     {
       "id": "third-party-disclosure",
       "title": "Third-party libraries listed",
       "severity": "info",
-      "description": "Dependencies are listed in the README or a dependencies doc.",
+      "description": "Checks declared dependencies in supported manifests (package.json, requirements.txt, pyproject.toml, Pipfile) against the README and docs.",
       "whyItMatters": "Helps judges see what you built versus reused.",
       "sourceNote": "Judge-Ready recommendation.",
       "analyzerId": "thirdParty",
       "fixHint": "Add a 'Built with' section listing your main libraries.",
-      "params": { "includeDev": false, "passRatio": 0.8 },
+      "params": {
+        "includeDev": false,
+        "passRatio": 0.8
+      },
       "judgeView": "see-disclosures"
     },
     {

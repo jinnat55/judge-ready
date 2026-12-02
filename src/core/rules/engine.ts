@@ -2,6 +2,7 @@ import type { AnalyzerOutcome, Evidence, Finding, JudgeQuestionId, RepoFacts, Re
 import { GITHUB_WEB } from '../config';
 import { JudgeReadyError } from '../errors';
 import { ANALYZERS, isAnalyzerId } from '../analyzers/registry';
+import { whereChecked } from '../analyzers/where';
 
 const KEBAB_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SEVERITIES = ['blocker', 'warning', 'info'];
@@ -96,11 +97,17 @@ export function runRules(pack: RulePack, snapshot: RepoSnapshot, facts: RepoFact
     } catch (e) {
       out = { status: 'unknown', message: `This check could not run: ${e instanceof Error ? e.message : String(e)}`, evidence: [] };
     }
-    return toFinding(rule, out, snapshot);
+    let lookedIn: string[];
+    try {
+      lookedIn = whereChecked(rule.analyzerId, snapshot, facts);
+    } catch {
+      lookedIn = [];
+    }
+    return toFinding(rule, out, snapshot, lookedIn);
   });
 }
 
-function toFinding(rule: Rule, out: AnalyzerOutcome, snapshot: RepoSnapshot): Finding {
+function toFinding(rule: Rule, out: AnalyzerOutcome, snapshot: RepoSnapshot, lookedIn: string[]): Finding {
   const evidence: Evidence[] = out.evidence.map((e) => {
     const copy: Evidence = { ...e };
     if (copy.snippet !== undefined && copy.snippet.length > 160) copy.snippet = `${copy.snippet.slice(0, 159)}…`;
@@ -118,6 +125,8 @@ function toFinding(rule: Rule, out: AnalyzerOutcome, snapshot: RepoSnapshot): Fi
     status: out.status,
     message: out.message,
     evidence,
+    description: rule.description,
+    lookedIn,
     fixHint: rule.fixHint,
     whyItMatters: rule.whyItMatters,
     sourceNote: rule.sourceNote,

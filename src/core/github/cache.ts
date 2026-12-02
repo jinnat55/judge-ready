@@ -1,7 +1,7 @@
 import type { RepoSnapshot } from '../types';
 import { CACHE_MAX_AGE_MS, CACHE_PREFIX } from '../config';
 
-/** Subset of the Web Storage API so tests can inject an in-memory store. */
+/** Subset of the Web Storage API so tests can inject a store. */
 export interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -9,19 +9,23 @@ export interface KeyValueStore {
 }
 
 /**
- * sessionStorage cache keyed by repo + sha. Contract:
+ * Snapshot cache keyed by repo + sha, so "Check again" costs 2 API requests instead of 3.
+ *
+ * PRIVACY: the default store is an in-memory Map that lives only in this browser tab's JavaScript memory.
+ * Nothing is written to sessionStorage, localStorage, cookies or IndexedDB, so file contents never touch disk and are
+ * gone when the tab is closed or reloaded. `clearSnapshotCache()` empties it at once (the "Clear cache" button).
+ *
  * - key = `${CACHE_PREFIX}${owner.toLowerCase()}/${repo.toLowerCase()}@${sha}`
  * - value = JSON.stringify({ savedAt: number(ms epoch), snapshot })
- * - get: returns null if missing, unparsable, schemaVersion !== 1, or older than CACHE_MAX_AGE_MS
- *   (and removes stale/corrupt entries). Returned snapshot has source = 'cache'.
- * - put: never throws (QuotaExceededError -> silently skip). NEVER stores tokens (the snapshot type has none).
- * - `store` defaults to globalThis.sessionStorage when available, otherwise a no-op store.
+ * - get: null if missing, unparsable, schemaVersion !== 1, or older than CACHE_MAX_AGE_MS (stale/corrupt entries are
+ *   removed). Returned snapshot has source = 'cache'.
+ * - put: never throws. NEVER stores tokens (the snapshot type has none).
  */
 export function getCachedSnapshot(
   owner: string,
   repo: string,
   sha: string,
-  store: KeyValueStore = defaultStore(),
+  store: KeyValueStore = MEMORY_STORE,
   /** Current time in ms (injected for tests); defaults to Date.now(). */
   now: number = Date.now(),
 ): RepoSnapshot | null {
@@ -47,11 +51,11 @@ export function getCachedSnapshot(
   }
 }
 
-export function putCachedSnapshot(snapshot: RepoSnapshot, store: KeyValueStore = defaultStore(), now: number = Date.now()): void {
+export function putCachedSnapshot(snapshot: RepoSnapshot, store: KeyValueStore = MEMORY_STORE, now: number = Date.now()): void {
   try {
     store.setItem(cacheKey(snapshot.repo.owner, snapshot.repo.repo, snapshot.sha), JSON.stringify({ savedAt: now, snapshot }));
   } catch {
-    /* QuotaExceededError, storage disabled, ...: caching is best-effort */
+    /* caching is best-effort */
   }
 }
 
@@ -59,23 +63,50 @@ function cacheKey(owner: string, repo: string, sha: string): string {
   return `${CACHE_PREFIX}${owner.toLowerCase()}/${repo.toLowerCase()}@${sha}`;
 }
 
-const NOOP_STORE: KeyValueStore = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
-
-function defaultStore(): KeyValueStore {
-  try {
-    const s = (globalThis as { sessionStorage?: KeyValueStore }).sessionStorage;
-    return s ?? NOOP_STORE;
-  } catch {
-    return NOOP_STORE; // accessing sessionStorage can throw (privacy modes)
-  }
-}
-
-/** In-memory KeyValueStore for tests and for environments without sessionStorage. FINAL. */
-export function createMemoryStore(): KeyValueStore {
+/** In-memory KeyValueStore (also used by tests). */
+export function createMemoryStore(): KeyValueStore & { clear(): void; size(): number } {
   const m = new Map<string, string>();
   return {
     getItem: (k) => (m.has(k) ? (m.get(k) as string) : null),
     setItem: (k, v) => void m.set(k, v),
     removeItem: (k) => void m.delete(k),
+    clear: () => m.clear(),
+    size: () => m.size,
   };
+}
+
+/** The app's only cache: tab memory, never persisted. */
+const MEMORY_STORE = createMemoryStore();
+
+/** Number of repository snapshots currently held in memory. */
+export function cachedSnapshotCount(): number {
+  return MEMORY_STORE.size();
+}
+
+/**
+ * Empty the in-memory cache, and remove any entry an older build of Judge-Ready may have left in sessionStorage.
+ * Returns the number of entries removed. Never throws.
+ */
+export function clearSnapshotCache(): number {
+  let removed = MEMORY_STORE.size();
+  MEMORY_STORE.clear();
+  removed += purgeLegacySessionEntries();
+  return removed;
+}
+
+/** Older builds cached raw snapshots in sessionStorage; delete those keys. */
+export function purgeLegacySessionEntries(): number {
+  try {
+    const s = (globalThis as { sessionStorage?: Storage }).sessionStorage;
+    if (!s || typeof s.length !== 'number' || typeof s.key !== 'function') return 0;
+    const keys: string[] = [];
+    for (let i = 0; i < s.length; i++) {
+      const k = s.key(i);
+      if (k && k.startsWith('jr:snapshot:')) keys.push(k);
+    }
+    keys.forEach((k) => s.removeItem(k));
+    return keys.length;
+  } catch {
+    return 0; // storage access can throw in privacy modes
+  }
 }

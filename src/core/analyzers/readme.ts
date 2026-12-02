@@ -153,7 +153,8 @@ export const checkReadme: AnalyzerFn = (ctx) => {
   const preWords = introWords(sections);
   const evidence: Evidence[] = [{ label: facts.readmePath, path: facts.readmePath, line: 1 }];
   if (problem) evidence.push(sectionEvidence(facts.readmePath, problem));
-  const summary = `README found (${facts.readmeWordCount} words, ${sections.filter((s) => s.level > 0).length} sections).`;
+  const nSections = sections.filter((s) => s.level > 0).length;
+  const summary = `README found (${facts.readmeWordCount} word${facts.readmeWordCount === 1 ? '' : 's'}, ${nSections} section${nSections === 1 ? '' : 's'}).`;
   if (facts.readmeWordCount < minWords) {
     return outcome.warn(`${summary} That is short: aim for at least ${minWords} words that say what the project is and how to run it.`, evidence);
   }

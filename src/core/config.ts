@@ -46,7 +46,7 @@ export const PRODUCT_LIMITATIONS: readonly string[] = [
   'AI-use detection only looks at visible signals (commit trailers, bot authors, generated-by footers, AI config files, README mentions). ' +
     NO_AI_SIGNAL_DISCLAIMER,
   'The comprehension drill is deterministic and generated from repository facts; for very small repositories it may be short or simple.',
-  'Unauthenticated GitHub API access is limited to 60 requests per hour per IP. A scan uses about 3 API requests; an optional token raises the limit and is kept in memory only.',
+  'The unauthenticated GitHub REST API limit is 60 requests per hour per IP address; GitHub\'s secondary limits may differ. A scan uses about 3 API requests; an optional token raises the limit and is kept in memory only.',
   'Only public GitHub repositories can be checked. At most 25 key files are read, so a large repository is checked partially.',
   'Secret scanning uses patterns on the files that were read; it can miss secrets and can flag test values. Values are always masked.',
   'Judge-Ready is not affiliated with any hackathon and is not a guarantee of eligibility. Always read the official rules.',

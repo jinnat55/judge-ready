@@ -408,7 +408,11 @@ function secretsSourceCandidates(facts: RepoFacts): Candidate[] {
       prompt: `Where does the app get ${v.name}?`,
       correct,
       pools: [GENERIC_POOLS['secrets-source'].filter((x) => x !== correct)],
-      explanation: `${v.name} is read from the environment in ${fileLine(ref)}, so the secret itself does not need to be committed. Found in ${ref.path}.`,
+      explanation: `${v.name} is read from the environment in ${fileLine(ref)}, so the value itself does not need to be committed.${
+        /^(VITE_|NEXT_PUBLIC_|REACT_APP_|PUBLIC_|EXPO_PUBLIC_|NUXT_PUBLIC_)/.test(v.name)
+          ? ' Note: variables with this prefix are built into the browser bundle, so anyone can read the value in the deployed app; never put a private key in one.'
+          : ''
+      } Found in ${ref.path}.`,
       evidence: [{ path: ref.path, line: ref.line }],
     },
   ];

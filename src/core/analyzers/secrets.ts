@@ -123,6 +123,10 @@ export function extractSecretFindings(snapshot: RepoSnapshot): SecretFinding[] {
   return out;
 }
 
+/** Shown with every secret finding: masking in this report does not un-leak a value that is already public. */
+export const SECRET_EXPOSED_NOTE =
+  'Values are masked here, but in a public repository the real value is already exposed to anyone who opened it, so rotate (revoke and replace) it now, then remove it from the code and the git history.';
+
 /**
  * Rule check ("no committed secrets").
  * - fail: any finding with severity 'high' AND !inTestOrFixture.
@@ -142,7 +146,7 @@ export const checkSecrets: AnalyzerFn = (ctx) => {
   const high = findings.filter((f) => f.severity === 'high' && !f.inTestOrFixture);
   if (high.length > 0) {
     return outcome.fail(
-      `${high.length} likely secret${high.length === 1 ? '' : 's'} committed (values masked). Remove and rotate them now, then purge them from git history. ${cov}`,
+      `${high.length} value${high.length === 1 ? '' : 's'} resembling a real secret ${high.length === 1 ? 'was' : 'were'} found. ${SECRET_EXPOSED_NOTE} ${cov}`,
       evidence,
     );
   }
@@ -151,11 +155,11 @@ export const checkSecrets: AnalyzerFn = (ctx) => {
     return outcome.warn(
       inTests
         ? `Secret-like values appear only in test or fixture files (values masked). Make sure they are fake. ${cov}`
-        : `${findings.length} possible hard-coded credential${findings.length === 1 ? '' : 's'} found (values masked). Check whether they are real. ${cov}`,
+        : `${findings.length} possible hard-coded credential${findings.length === 1 ? '' : 's'} found. Check whether ${findings.length === 1 ? 'it is' : 'they are'} real. ${SECRET_EXPOSED_NOTE} ${cov}`,
       evidence,
     );
   }
-  return outcome.pass(`No committed secrets were found. ${cov} Pattern scanning can miss secrets; rotate any key that was ever committed.`);
+  return outcome.pass(`No patterns resembling common secrets were found. ${cov} Pattern scanning can miss secrets; rotate any key that was ever committed.`);
 };
 
 /**

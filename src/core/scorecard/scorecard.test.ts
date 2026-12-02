@@ -5,7 +5,7 @@ import { makePack, makeSnapshot } from '../testing/makeSnapshot';
 import type { Finding, FindingStatus, Severity } from '../types';
 
 const f = (ruleId: string, severity: Severity, status: FindingStatus): Finding => ({
-  ruleId, title: ruleId, severity, status, message: '', evidence: [], fixHint: '', whyItMatters: '', sourceNote: '',
+  ruleId, title: ruleId, severity, status, message: '', evidence: [], description: '', lookedIn: [], fixHint: '', whyItMatters: '', sourceNote: '',
 });
 
 describe('buildScoreCard', () => {

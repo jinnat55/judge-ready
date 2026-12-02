@@ -434,7 +434,11 @@ export interface Finding {
   status: FindingStatus;
   message: string;
   evidence: Evidence[];
-  /** Copied from the rule; shown only when status is fail/warn. */
+  /** Copied from the rule: what the check looks at, in plain words. */
+  description: string;
+  /** Where the check looked (files, headings, metadata), so a FAIL or UNKNOWN still names the places that were searched. */
+  lookedIn: string[];
+  /** Copied from the rule; shown when status is fail/warn/unknown. */
   fixHint: string;
   whyItMatters: string;
   sourceNote: string;
