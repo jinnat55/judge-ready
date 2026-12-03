@@ -1,5 +1,10 @@
 import type { CheckReport } from '../../core/types';
 import { isSafeHttpUrl } from '../links';
+import { SincePanel } from '../components/SincePanel';
+import type { RunDiff } from '../../core/compare/diff';
+import { ReportToolbar } from '../components/ReportToolbar';
+import { QaPrepPanel } from '../components/QaPrep';
+import { generateQa } from '../../core/qa/generateQa';
 import { CUSTOM_PACK_ID, CUSTOM_PACK_LABEL } from '../../rules/customPack';
 import {
   AiSignalsPanel, BrandMark, DemoDataBanner, DisclosureCallout, DisclosurePanel, FindingsList, Icon, JudgeView, ScoreCardView, StatusBadge,
@@ -11,6 +16,8 @@ export interface ResultsScreenProps {
   /** Re-run the same input (bypasses nothing; cache makes it cheap). */
   onRescan: () => void;
   onReset: () => void;
+  /** Comparison with the previous check of the same repo and pack in this tab (memory only); hidden when absent. */
+  since?: RunDiff | null;
 }
 
 /**
@@ -18,7 +25,7 @@ export interface ResultsScreenProps {
  * -> disclosure callout (copy) -> Top 3 fixes -> Rule compliance -> [AI signals | Disclosure draft] -> drill CTA.
  * Readiness (this screen) and comprehension (drill) are separate metrics and are never combined.
  */
-export function ResultsScreen({ report, onStartDrill, onRescan, onReset }: ResultsScreenProps) {
+export function ResultsScreen({ report, onStartDrill, onRescan, onReset, since }: ResultsScreenProps) {
   const { snapshot, pack, scorecard, rateLimit } = report;
   const repoLabel = `${snapshot.repo.owner}/${snapshot.repo.repo}`;
   const isSample = snapshot.source === 'fixture';
@@ -55,14 +62,20 @@ export function ResultsScreen({ report, onStartDrill, onRescan, onReset }: Resul
           </ul>
         ) : null}
         <nav className="jr-jump" aria-label="Sections of this report">
+          {since ? <a href="#since-last">Since last check</a> : null}
           <a href="#judge-view">Judge view</a>
           <a href="#fixes">Top fixes</a>
           <a href="#rules">Rules</a>
           <a href="#ai-signals">AI signals</a>
           <a href="#disclosure">Disclosure draft</a>
+          <a href="#qa-prep">Q&amp;A prep</a>
           <a href="#drill-cta">Drill</a>
         </nav>
       </div>
+
+      <ReportToolbar report={report} />
+
+      <SincePanel diff={since} />
 
       <div className="jr-hero-grid">
         <ScoreCardView scorecard={scorecard} pack={pack} repoLabel={repoLabel} scannedAt={snapshot.fetchedAt} />
@@ -110,6 +123,10 @@ export function ResultsScreen({ report, onStartDrill, onRescan, onReset }: Resul
         <AiSignalsPanel facts={report.facts} />
         <DisclosurePanel draft={report.disclosure} />
       </div>
+
+      <QaPrepPanel items={generateQa(report.facts, snapshot, pack)} />
+
+      <QaPrepPanel items={generateQa(report.facts, snapshot, pack)} />
 
       <section className="jr-plate jr-cta" id="drill-cta" aria-labelledby="cta-h">
         <div className="jr-plate__inner jr-cta__inner">

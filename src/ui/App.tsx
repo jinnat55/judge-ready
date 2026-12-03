@@ -13,6 +13,7 @@ import { DEFAULT_PACK_ID, PACK_OPTIONS } from '../rules';
 import { FIXTURES } from '../core/fixtures/loadFixture';
 import type { CheckInput, FixtureId } from '../core/types';
 import { SiteFooter } from './components';
+import { getComparison, recordCheck, recordDrill } from '../core/compare/store';
 import { purgeLegacySessionEntries } from '../core/github/cache';
 
 /**
@@ -33,7 +34,10 @@ export function App() {
     tokenRef.current = input.kind === 'url' ? input.token : undefined;
     dispatch({ type: 'START_CHECK', input });
     runCheck(input, { signal: ctrl.signal, fixtureDelayMs: 220, onProgress: (progress) => dispatch({ type: 'PROGRESS', progress }) })
-      .then((report) => dispatch({ type: 'CHECK_SUCCEEDED', report }))
+      .then((report) => {
+        recordCheck(report);
+        dispatch({ type: 'CHECK_SUCCEEDED', report });
+      })
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
         const err = isJudgeReadyError(e) ? e : new JudgeReadyError('github-error', e instanceof Error ? e.message : String(e));
@@ -89,14 +93,18 @@ export function App() {
       return (
         <ResultsScreen report={state.report}
           onStartDrill={() => dispatch({ type: 'START_DRILL', questions: generateQuestions(state.report.facts, state.report.snapshot) })}
-          onRescan={() => start(state.report.input)} onReset={() => dispatch({ type: 'RESET' })} />
+          since={getComparison(state.report)} onRescan={() => start(state.report.input)} onReset={() => dispatch({ type: 'RESET' })} />
       );
     case 'drill':
       return (
         <DrillScreen report={state.report} session={state.session}
           onAnswer={(answer) => dispatch({ type: 'ANSWER', answer })}
           onNext={() => dispatch({ type: 'NEXT_QUESTION' })}
-          onFinish={() => dispatch({ type: 'FINISH_DRILL', result: scoreDrill(state.session.questions, state.session.answers) })}
+          onFinish={() => {
+            const result = scoreDrill(state.session.questions, state.session.answers);
+            if (!result.insufficientData) recordDrill(state.report, result.score);
+            dispatch({ type: 'FINISH_DRILL', result });
+          }}
           onBack={() => dispatch({ type: 'BACK_TO_RESULTS' })}
           onRetry={() => dispatch({ type: 'RESTART_DRILL' })} />
       );

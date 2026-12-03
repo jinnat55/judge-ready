@@ -18,3 +18,40 @@
 .jr-custom__errors ul { margin: var(--jr-space-2) 0 0; padding-left: var(--jr-space-5); display: grid; gap: var(--jr-space-1); font-size: var(--jr-text-sm); overflow-wrap: anywhere; }
 .jr-custom__doctext { max-height: 18rem; overflow: auto; white-space: pre-wrap; font-size: var(--jr-text-sm); }
 .jr-custom__doc summary { cursor: pointer; }
+.jr-qa__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--jr-space-2); }
+.jr-qa__q { cursor: pointer; font-weight: var(--jr-weight-bold); }
+.jr-qa__body { display: grid; gap: var(--jr-space-2); padding: var(--jr-space-3) 0 var(--jr-space-2); }
+.jr-qa__body ul { margin: 0; padding-left: var(--jr-space-5); display: grid; gap: var(--jr-space-1); overflow-wrap: anywhere; }
+.jr-qa__label { font-weight: var(--jr-weight-bold); font-size: var(--jr-text-sm); }
+
+.jr-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jr-space-3); }
+
+/* ============================== print / save as PDF ============================== */
+@media print {
+  :root { color-scheme: light; }
+  html, body, #root, main, main * {
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+    transition: none !important;
+    filter: none !important;
+  }
+  main *, main *::before, main *::after { border-color: #555 !important; }
+  .jr-topbar, .jr-jump, .jr-toolbar, .jr-cta, .jr-copy, .jr-btn, .jr-sr-only + .jr-btn, button, .jr-since__dismiss, .jr-footer__more summary { display: none !important; }
+  .jr-hero-grid, .jr-split { display: block !important; }
+  .jr-panel, .jr-plate, .jr-plate__inner { border: 1px solid #555 !important; break-inside: avoid-page; margin: 0 0 12pt; padding: 8pt; transform: none !important; }
+  .jr-finding, .jr-qa__item, .jr-fix { break-inside: avoid; }
+  details > summary { list-style: none; }
+  details::details-content { content-visibility: visible; display: block; }
+  svg text { fill: #000 !important; }
+  a { text-decoration: underline; }
+  a[href^='http']::after { content: ' (' attr(href) ')'; font-size: 0.85em; }
+  .jr-jump a::after, .jr-brand a::after { content: none; }
+  .jr-demo-banner { border: 2px solid #000 !important; padding: 6pt; }
+}
+.jr-since__list { margin: var(--jr-space-1) 0 0; padding-left: var(--jr-space-5); display: grid; gap: var(--jr-space-1); }
+.jr-since__h { font-size: var(--jr-text-md); margin: 0; }

@@ -9,6 +9,8 @@ import { scoreDrill } from '../core/drill/score';
 import { FindingsList } from './components';
 import { ResultsScreen } from './screens/ResultsScreen';
 import { DrillScreen, DRILL_HONESTY_NOTE } from './screens/DrillScreen';
+import { generateQa, qaToMarkdown } from '../core/qa/generateQa';
+import { buildMarkdownReport, buildSummaryLine } from '../core/report/markdown';
 import type { CheckReport, Finding } from '../core/types';
 
 const ROOT = join(__dirname, '..', '..');
@@ -32,14 +34,15 @@ const USER_FACING = [
   join(ROOT, 'index.html'),
 ];
 
-describe('honest wording', () => {
-  const BANNED: ReadonlyArray<[RegExp, string]> = [
+const BANNED: ReadonlyArray<[RegExp, string]> = [
     [/judge(?:'s)? score/i, 'never call the readiness number a judge score'],
     [/ensures? compliance/i, 'the tool checks selected requirements; it does not ensure compliance'],
     [/guarantees? (?:that )?(?:you|your|compliance|eligibility|a win)/i, 'no guarantees'],
     [/\b(?:100%|fully) compliant\b/i, 'no compliance claims'],
     [/overall score|combined score|total score/i, 'readiness and comprehension are never merged'],
-  ];
+];
+
+describe('honest wording', () => {
   it.each(BANNED)('no user-facing text matches %s', (re) => {
     const hits = USER_FACING.filter((p) => re.test(readFileSync(p, 'utf8'))).map((p) => p.replace(ROOT, ''));
     expect(hits).toEqual([]);
@@ -69,6 +72,19 @@ describe('honest wording', () => {
     expect(drill).toContain('Comprehension score');
     expect(drill).not.toContain('Readiness score');
     expect(drill).toContain(DRILL_HONESTY_NOTE.replace(/'/g, '&#x27;'));
+  });
+});
+
+describe('honest wording in generated strings (report, summary line, Q&A, custom pack text)', () => {
+  it.each(['sample-weak', 'sample-strong'] as const)('%s exports contain no banned phrase', async (id) => {
+    const r = await report(id);
+    const qa = generateQa(r.facts, r.snapshot, r.pack);
+    const texts = [buildMarkdownReport(r, { qa, generatedOn: '2026-12-03' }), buildSummaryLine(r, '2026-12-03'), qaToMarkdown(qa)];
+    for (const t of texts) for (const [re] of BANNED) expect(re.test(t), String(re)).toBe(false);
+  });
+  it('never claims a judge score or a guarantee in the summary line', async () => {
+    const line = buildSummaryLine(await report('sample-strong'), '2026-12-03');
+    expect(line).toContain('Heuristic; not an eligibility guarantee.');
   });
 });
 
