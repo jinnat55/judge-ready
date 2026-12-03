@@ -9,7 +9,7 @@ import { ResultsScreen } from './screens/ResultsScreen';
 import { QaPrepPanel } from './components/QaPrep';
 import { ReportToolbar } from './components/ReportToolbar';
 import { SincePanel } from './components/SincePanel';
-import { diffRuns, summarizeReport } from '../core/compare/diff';
+import { diffRuns, summarizeReport, type RunSummary } from '../core/compare/diff';
 import type { CheckReport } from '../core/types';
 
 const noop = () => undefined;
@@ -60,7 +60,7 @@ describe('Since your last check panel', () => {
     const r = await run('sample-weak');
     expect(renderToStaticMarkup(h(SincePanel, { diff: null }))).toBe('');
     const prev = summarizeReport(r);
-    const cur = { ...prev, readiness: prev.readiness + 8, rules: { ...prev.rules, 'x-new': 'fail' as const } };
+    const cur: RunSummary = { ...prev, readiness: prev.readiness + 8, rules: { ...prev.rules, 'x-new': 'fail' } };
     const flipped = Object.keys(prev.rules)[0] as string;
     prev.rules[flipped] = 'fail';
     cur.rules[flipped] = 'pass';

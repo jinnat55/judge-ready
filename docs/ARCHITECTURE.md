@@ -15,7 +15,7 @@ and a deterministic "Can you defend your project?" multiple-choice drill. No bac
 
 ```
 src/
-  main.tsx                      React root; imports tokens.css + base.css
+  main.tsx                      React root; imports tokens.css + base.css + features.css
   core/                         Pure TypeScript. No React and no DOM, except fetch in github/ (and a legacy sessionStorage purge in cache.ts)
     types.ts                    FINAL type contract
     config.ts                   FINAL limits, URLs, disclaimer, product limitations, placeholder()
@@ -39,6 +39,9 @@ src/
       aiSignals entryPoint envVars externalApi framework publicRepo
       registry.ts               DONE analyzerId -> check function
     rules/engine.ts             validateRulePack, runRules
+    qa/generateQa.ts            generateQa(facts, snapshot, pack) -> 0..12 QaItem (deterministic), qaToMarkdown
+    report/markdown.ts          buildMarkdownReport, buildSummaryLine, reportFileName (pure; date passed in)
+    compare/diff.ts             summarizeReport, diffRuns (pure); compare/store.ts: tab-memory last-result store
     scorecard/scorecard.ts      buildScoreCard, buildJudgeView (formula fixed in JSDoc)
     drill/
       rng.ts                    DONE seeded PRNG (FNV-1a + mulberry32), shuffle, sample
@@ -52,7 +55,10 @@ src/
   rules/
     packs/launchpad-hacks.json  rule pack (data)
     packs/generic-devpost.json  rule pack (data)
-    index.ts                    BUNDLED_PACKS, PACK_OPTIONS, DEFAULT_PACK_ID, getPack (stub)
+    validatePack.ts             validatePackText/validatePackObject: custom pack validator (JSON-path errors, 200 KB, 60 rules,
+                                prototype-pollution keys dropped); ANALYZER_IDS from the registry
+    customPack.ts               in-memory custom pack (id 'custom-pack'); getPack('custom-pack') resolves it
+    index.ts                    BUNDLED_PACKS, PACK_OPTIONS, DEFAULT_PACK_ID, getPack (resolves bundled packs and the in-memory custom pack)
   ui/
     state.ts                    DONE finite state machine (reducer + tests)
     App.tsx                     DONE wiring (side effects: runCheck, generateQuestions, scoreDrill)
@@ -60,6 +66,11 @@ src/
     screens/                    Landing, Scanning, Results, Drill (final props, placeholder markup)
     components/index.tsx        ScoreCardView, JudgeView, FindingsList, AiSignalsPanel, DisclosurePanel,
                                 CopyButton, ErrorBanner, LimitationsNote (final props, placeholder markup)
+    components/CustomPackEditor.tsx  textarea, file picker, template download, aria-live error list
+    components/ReportToolbar.tsx     Markdown download, copy summary line, print (opens <details> on beforeprint)
+    components/QaPrep.tsx            "Judge Q&A prep" section; components/SincePanel.tsx "Since your last check"
+    download.ts                 downloadTextFile (Blob; no network)
+    features.css                styles for the four features + @media print (class names are the contract)
     tokens.css                  FINAL design tokens
     base.css                    minimal base layer (replaced during the design pass)
 ```
@@ -216,3 +227,13 @@ errors. They appear as scorecard caveats.
 - Design and QA pass (Opus): `Finding` gained `description` (copied from the rule) and `lookedIn` (where the check
   searched, from `analyzers/where.ts`) so FAIL/UNKNOWN rows still name the files checked. The snapshot cache moved from
   sessionStorage to tab memory. `#sample-weak` / `#sample-strong` in the URL open a bundled sample directly (offline).
+
+
+## 7. Post-MVP features (all client-side, memory only)
+
+| Feature | Where | Notes |
+|---|---|---|
+| Custom rule pack | `rules/validatePack.ts`, `rules/customPack.ts`, Landing | Validated before any scan; held in module memory; Results and exports say "Custom pack (your JSON, not verified by Judge-Ready)". Format: `docs/RULE_PACK_FORMAT.md` (a test keeps its analyzer list equal to the registry). |
+| Report export | `core/report/markdown.ts`, `ReportToolbar` | Evidence snippets are not copied; secrets are already masked in report data (tested against the weak fixture). No badge images. |
+| Judge Q&A prep | `core/qa/generateQa.ts`, `QaPrep` | Question skipped when its facts are missing; evidence never includes secret values; scaffolds are `[[FILL IN: ...]]` placeholders. |
+| Compare with previous check | `core/compare/*`, `SincePanel` | Keyed by repo + pack; stores small summaries (rule statuses, readiness, drill score). Lost on reload. |

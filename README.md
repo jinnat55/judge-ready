@@ -37,6 +37,16 @@ Judge-Ready addresses both sides in one place: **submission evidence** and **pro
    (entry point, framework, dependencies, environment variables, files that call external services, how to run,
    license). Each question names its source file and explains the answer. A good score does not prove full
    understanding; it shows you can recall facts a judge is likely to ask about.
+6. **Judge Q&A prep.** 8 to 12 open questions a judge could ask (how to run it, why this stack, what happens when an
+   external service fails, where a setting is read, what was built during the event, how AI was used, known
+   limitations, secrets, next steps), each with the files you can point to and a three-bullet answer scaffold of
+   `[[FILL IN: ...]]` placeholders. Questions are skipped when the repository facts are missing; nothing is invented.
+7. **Report export.** Download the whole report as Markdown, copy a one-line summary, or print / save as PDF. Secrets
+   stay masked in every export.
+8. **Your own rule pack.** Paste or upload a JSON pack ([format](docs/RULE_PACK_FORMAT.md)); it is validated with
+   path-level errors, kept in memory only, and results are labelled "not verified by Judge-Ready".
+9. **Since your last check.** On "Check again", see the readiness change, rules that started or stopped passing, and
+   the drill score change if you retook the drill. Remembered in this tab's memory only.
 
 ## How it works
 
@@ -44,7 +54,7 @@ Judge-Ready addresses both sides in one place: **submission evidence** and **pro
 - **No AI model runs inside the product.** All checks and the drill are deterministic code with seeded randomness.
 - A scan makes three read-only requests to `api.github.com` (metadata, latest 100 commits, file tree) and downloads up
   to 25 key text files from `raw.githubusercontent.com`.
-- Rule packs are JSON data (`src/rules/packs/`). Each rule carries a source note pointing to the official wording.
+- Rule packs are JSON data (`src/rules/packs/`); a custom pack you paste is held in memory only. Each rule carries a source note pointing to the official wording.
 - Fetched files stay in the tab's memory for up to an hour; they are never written to browser storage. There is a
   "Clear cache" button. An optional GitHub token is sent only to `api.github.com` and is forgotten after the scan.
 - Bundled sample reports work fully offline and are labelled "DEMO DATA - NOT A LIVE REPOSITORY SCAN".
@@ -56,7 +66,7 @@ Architecture notes: `docs/ARCHITECTURE.md`. Design notes: `docs/DESIGN.md`.
 ```bash
 npm install
 npm run dev       # local dev server
-npm test          # 240 unit tests (Vitest)
+npm test          # unit tests (Vitest)
 npm run build     # static build in dist/
 ```
 
@@ -66,7 +76,10 @@ add `#sample-weak` / `#sample-strong` to the URL.
 ## Honest limitations
 
 - Checks are heuristics over README text and manifests. They can miss things and can flag things wrongly.
-- Public repositories only. A rule pack is a summary of the official rules; always read the official rules.
+- Public repositories only. A rule pack is a summary of the official rules; always read the official rules. A custom
+  pack is your own JSON: its format is checked, its content is not.
+- Q&A prep and the compare panel are built from the same heuristics, so they inherit the same gaps; the answer
+  scaffolds are placeholders for you to fill, not answers.
 - AI detection is signals only and cannot prove anything.
 - The secret scan flags patterns that resemble common secrets. It cannot find every secret, and a secret in a public
   repository is already exposed: rotate it.
