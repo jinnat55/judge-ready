@@ -7,8 +7,13 @@ import { QaPrepPanel } from '../components/QaPrep';
 import { generateQa } from '../../core/qa/generateQa';
 import { CUSTOM_PACK_ID, CUSTOM_PACK_LABEL } from '../../rules/customPack';
 import {
-  AiSignalsPanel, BrandMark, DemoDataBanner, DisclosureCallout, DisclosurePanel, FindingsList, Icon, JudgeView, ScoreCardView, StatusBadge,
+  AiSignalsPanel, BrandMark, DemoDataBanner, DisclosureCallout, DisclosurePanel, FindingsList, Icon, JudgeView, ScoreCardView, StatusBadge, ThemeToggle,
 } from '../components';
+import { LaunchScene, type SceneLamp, type SceneState } from '../components/LaunchScene';
+import type { JudgeAnswer, Verdict } from '../../core/types';
+
+const LAMP_FOR: Readonly<Record<JudgeAnswer, SceneLamp>> = { yes: 'pass', partly: 'warn', no: 'fail' };
+const SCENE_FOR: Readonly<Record<Verdict, SceneState>> = { ready: 'ready', almost: 'hold-warn', 'not-ready': 'hold-fail' };
 
 export interface ResultsScreenProps {
   report: CheckReport;
@@ -30,32 +35,39 @@ export function ResultsScreen({ report, onStartDrill, onRescan, onReset, since }
   const repoLabel = `${snapshot.repo.owner}/${snapshot.repo.repo}`;
   const isSample = snapshot.source === 'fixture';
   return (
-    <main className="jr-screen jr-results">
-      <header className="jr-topbar">
-        <BrandMark compact />
-        <div className="jr-topbar__actions">
-          <button type="button" className="jr-btn jr-btn--quiet" onClick={onRescan}><Icon name="refresh" />Check again</button>
-          <button type="button" className="jr-btn jr-btn--quiet" onClick={onReset}><Icon name="arrow-left" />Check another repo</button>
+    <main className="jr-results-page">
+      <div className="jr-masthead">
+        <LaunchScene variant="compact" lamps={scorecard.judgeView.map((j) => LAMP_FOR[j.answer])} state={SCENE_FOR[scorecard.verdict]} />
+        <header className="jr-topbar">
+          <BrandMark compact />
+          <div className="jr-topbar__actions">
+            <button type="button" className="jr-btn jr-btn--quiet" onClick={onRescan}><Icon name="refresh" />Check again</button>
+            <button type="button" className="jr-btn jr-btn--quiet" onClick={onReset}><Icon name="arrow-left" />Check another repo</button>
+          </div>
+          <ThemeToggle />
+        </header>
+        <div className="jr-masthead__title">
+          <h1>Results for {repoLabel}</h1>
+          <ul className="jr-meta" aria-label="Scan details">
+            <li className="jr-meta__item">Commit <code>{snapshot.sha.slice(0, 7)}</code>{snapshot.source === 'cache' ? ' (served from cache)' : ''}</li>
+            {report.input.packId === CUSTOM_PACK_ID ? (
+              <li className="jr-meta__item" data-custom-pack="true">{CUSTOM_PACK_LABEL}: {pack.name}{pack.verifiedAt ? `, rules checked ${pack.verifiedAt}` : ''}</li>
+            ) : (
+              <li className="jr-meta__item">{pack.name}{pack.verifiedAt ? `, rules checked ${pack.verifiedAt}` : ''}</li>
+            )}
+            {!isSample ? (
+              <li className="jr-meta__item">
+                {snapshot.apiRequestsUsed} GitHub API request{snapshot.apiRequestsUsed === 1 ? '' : 's'}{rateLimit ? `, ${rateLimit.remaining} of ${rateLimit.limit} left this hour` : ''}
+              </li>
+            ) : null}
+          </ul>
         </div>
-      </header>
+      </div>
 
+      <div className="jr-screen jr-results">
       {isSample ? <DemoDataBanner /> : null}
 
       <div className="jr-results-header">
-        <h1>Results for {repoLabel}</h1>
-        <ul className="jr-meta" aria-label="Scan details">
-          <li className="jr-meta__item">Commit <code>{snapshot.sha.slice(0, 7)}</code>{snapshot.source === 'cache' ? ' (served from cache)' : ''}</li>
-          {report.input.packId === CUSTOM_PACK_ID ? (
-            <li className="jr-meta__item" data-custom-pack="true">{CUSTOM_PACK_LABEL}: {pack.name}{pack.verifiedAt ? `, rules checked ${pack.verifiedAt}` : ''}</li>
-          ) : (
-            <li className="jr-meta__item">{pack.name}{pack.verifiedAt ? `, rules checked ${pack.verifiedAt}` : ''}</li>
-          )}
-          {!isSample ? (
-            <li className="jr-meta__item">
-              {snapshot.apiRequestsUsed} GitHub API request{snapshot.apiRequestsUsed === 1 ? '' : 's'}{rateLimit ? `, ${rateLimit.remaining} of ${rateLimit.limit} left this hour` : ''}
-            </li>
-          ) : null}
-        </ul>
         {pack.notes && pack.notes.length > 0 ? (
           <ul className="jr-pack-notes" aria-label="Notes about this rule pack">
             {pack.notes.map((n) => <li key={n}>{linkify(n)}</li>)}
@@ -126,8 +138,6 @@ export function ResultsScreen({ report, onStartDrill, onRescan, onReset, since }
 
       <QaPrepPanel items={generateQa(report.facts, snapshot, pack)} />
 
-      <QaPrepPanel items={generateQa(report.facts, snapshot, pack)} />
-
       <section className="jr-plate jr-cta" id="drill-cta" aria-labelledby="cta-h">
         <div className="jr-plate__inner jr-cta__inner">
           <div>
@@ -140,6 +150,7 @@ export function ResultsScreen({ report, onStartDrill, onRescan, onReset, since }
           <button type="button" className="jr-btn jr-btn--primary jr-btn--lg" onClick={onStartDrill}>Start the drill</button>
         </div>
       </section>
+      </div>
     </main>
   );
 }

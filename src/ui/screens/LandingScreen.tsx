@@ -4,7 +4,8 @@ import type { JudgeReadyError } from '../../core/errors';
 import type { SafeCheckInput } from '../state';
 import { isJudgeReadyError } from '../../core/errors';
 import { parseRepoUrl } from '../../core/github/parseRepoUrl';
-import { BrandMark, ErrorBanner, Icon, useTilt } from '../components';
+import { BrandMark, ErrorBanner, Icon, ThemeToggle, useTilt } from '../components';
+import { LaunchScene } from '../components/LaunchScene';
 import { CustomPackEditor } from '../components/CustomPackEditor';
 import { downloadTextFile } from '../download';
 import { CUSTOM_PACK_ID, getCustomPackText, setCustomPack, setCustomPackText } from '../../rules/customPack';
@@ -131,28 +132,23 @@ export function LandingScreen(props: LandingScreenProps) {
   };
 
   return (
-    <main className="jr-screen jr-landing">
-      <header className="jr-topbar">
-        <BrandMark />
-        <p className="jr-topbar__note"><Icon name="lock" />Runs in your browser. No sign-in, no server.</p>
-      </header>
+    <main className="jr-landing">
+      <div className="jr-stage">
+        <LaunchScene variant="hero" />
+        <header className="jr-topbar">
+          <BrandMark />
+          <p className="jr-topbar__note"><Icon name="lock" />Runs in your browser. No sign-in, no server.</p>
+          <ThemeToggle />
+        </header>
 
-      <div className="jr-hero">
         <div className="jr-hero__copy">
           <h1 className="jr-hero__title">See your repo through a judge's eyes</h1>
-          <p className="jr-lede">
+          <p className="jr-hero__lede">
             Paste a public GitHub repository. Judge-Ready checks it against the hackathon's repository rules, drafts your disclosures,
             and quizzes you on your own project before a judge does.
           </p>
-          <div className="jr-asks">
-            <p className="jr-asks__title">What a judge checks first</p>
-            <ul className="jr-asks__list">
-              {JUDGE_QUESTIONS.map((q) => (
-                <li key={q}><span className="jr-lamp jr-lamp--off" aria-hidden="true" />{q}</li>
-              ))}
-            </ul>
-          </div>
         </div>
+        <div className="jr-hero__runway" aria-hidden="true" />
 
         <form
           ref={docket}
@@ -268,6 +264,19 @@ export function LandingScreen(props: LandingScreenProps) {
         </form>
       </div>
 
+      <div className="jr-screen jr-landing__more">
+      <section className="jr-asks" aria-labelledby="asks-h">
+        <div className="jr-asks__head">
+          <h2 id="asks-h">What a judge checks first</h2>
+          <p className="jr-help">Four lamps, unlit until you run a check. The same lamps sit on the launch tower above.</p>
+        </div>
+        <ul className="jr-asks__list">
+          {JUDGE_QUESTIONS.map((q) => (
+            <li key={q}><span className="jr-lamp jr-lamp--off" aria-hidden="true" />{q}</li>
+          ))}
+        </ul>
+      </section>
+
       <section className="jr-samples" aria-labelledby="samples-h">
         <div className="jr-samples__head">
           <h2 id="samples-h">Try sample reports</h2>
@@ -291,6 +300,7 @@ export function LandingScreen(props: LandingScreenProps) {
           })}
         </ul>
       </section>
+      </div>
     </main>
   );
 }

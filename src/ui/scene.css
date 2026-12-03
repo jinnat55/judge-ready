@@ -1,0 +1,204 @@
+/*
+ * The "Launch morning" scenery (src/ui/components/LaunchScene.tsx). Colours: --sc-* tokens in tokens.css.
+ * Depth: each layer sits at translateZ(-z) with a compensating scale inside one perspective, so at rest the composition
+ * is exact and when the perspective origin follows the pointer, far layers drift more than near ones.
+ * Only transform and opacity are animated. Paint-heavy effects (filters, blur) are avoided on purpose.
+ */
+.jr-scene {
+  --scene-p: 1200;
+  --sun-x: 47%;
+  --sun-y: 64%;
+  --site-x: max(1rem, calc(50% - 24.75rem));
+  --site-h: 19rem;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 1200px;
+  perspective-origin: 50% 40%;
+  contain: layout paint style;
+  user-select: none;
+}
+.jr-scene svg { display: block; width: 100%; height: 100%; }
+
+.jr-scene__sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 40% 34% at var(--sun-x) var(--sun-y), var(--sc-sun-halo), transparent 70%),
+    radial-gradient(ellipse 90% 50% at var(--sun-x) 92%, var(--sc-sky-4), transparent 70%),
+    linear-gradient(180deg, var(--sc-sky-0) 0%, var(--sc-sky-1) 30%, var(--sc-sky-2) 55%, var(--sc-sky-3) 76%, var(--sc-sky-4) 100%);
+}
+
+.jr-scene__layer {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(calc(var(--z) * -1px)) scale(calc(1 + var(--z) / var(--scene-p)));
+  transform-origin: 50% 40%;
+}
+.jr-scene__layer > svg, .jr-scene__layer > .jr-scene__drift { position: absolute; left: -8%; width: 116%; }
+
+/* stars (dark theme only: --sc-stars is 0 in the light theme) */
+.jr-scene__stars { opacity: var(--sc-stars); }
+.jr-scene__stars > svg { top: 0; height: 62%; }
+.jr-scene__stars circle { fill: var(--sc-sun-core); opacity: 0.75; }
+
+/* sun (moon at night) with glow and slow light rays */
+.jr-scene__sun {
+  position: absolute;
+  left: var(--sun-x);
+  top: var(--sun-y);
+  width: 30rem;
+  height: 30rem;
+  margin: -15rem 0 0 -15rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--sc-sun-core) 0 9%, var(--sc-sun-glow) 13%, var(--sc-sun-halo) 28%, transparent 66%);
+}
+.jr-scene__rays {
+  position: absolute;
+  left: var(--sun-x);
+  top: var(--sun-y);
+  width: 90rem;
+  height: 90rem;
+  margin: -45rem 0 0 -45rem;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, var(--sc-ray) 0deg 3.5deg, transparent 3.5deg 15deg);
+  -webkit-mask-image: radial-gradient(circle, #000 4%, rgb(0 0 0 / 0.5) 22%, transparent 52%);
+  mask-image: radial-gradient(circle, #000 4%, rgb(0 0 0 / 0.5) 22%, transparent 52%);
+}
+
+/* clouds */
+.jr-scene__clouds--far > .jr-scene__drift { top: 4%; height: 40%; opacity: 0.85; }
+.jr-scene__clouds--near > .jr-scene__drift { bottom: 18%; height: 34%; }
+.jr-scene__drift > svg { width: 100%; height: 100%; }
+.jr-scene__cloud { fill: var(--sc-cloud); }
+.jr-scene__cloud-shade { fill: var(--sc-cloud-shade); opacity: 0.7; transform: translateY(6px); }
+.jr-scene__clouds svg, .jr-scene__wisps svg { opacity: var(--sc-cloud-opacity); }
+
+/* mountain ranges: far to near, each one darker, more saturated and less hazy (atmospheric perspective) */
+.jr-scene__range > svg { bottom: 10%; }
+.jr-scene__range--m1 { --rb: var(--sc-m1); --rl: var(--sc-m1-lit); --rs: var(--sc-m1-shade); }
+.jr-scene__range--m2 { --rb: var(--sc-m2); --rl: var(--sc-m2-lit); --rs: var(--sc-m2-shade); }
+.jr-scene__range--m3 { --rb: var(--sc-m3); --rl: var(--sc-m3-lit); --rs: var(--sc-m3-shade); }
+.jr-scene__range--m4 { --rb: var(--sc-m4); --rl: var(--sc-m4-lit); --rs: var(--sc-m4-shade); }
+.jr-scene__range--m1 > svg { height: 46%; }
+.jr-scene__range--m2 > svg { height: 37%; }
+.jr-scene__range--m3 > svg { height: 27%; }
+.jr-scene__range--m4 > svg { height: 18%; }
+.jr-scene__rbase { fill: var(--rb); }
+.jr-scene__lit { fill: var(--rl); }
+.jr-scene__shade { fill: var(--rs); }
+
+/* ground plane */
+.jr-scene__ground > svg { bottom: 0; height: 17%; }
+.jr-scene__grid { fill: none; stroke: var(--sc-grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+
+/* the launch site */
+.jr-scene__site {
+  position: absolute;
+  left: var(--site-x);
+  bottom: 5%;
+  height: var(--site-h);
+  aspect-ratio: 220 / 380;
+}
+.jr-scene__site-svg { overflow: visible; }
+.jr-scene__contact { fill: var(--sc-steel-dark); opacity: 0.22; }
+.jr-scene__pad { fill: var(--sc-pad); }
+.jr-scene__pad-side { fill: var(--sc-pad-shade); }
+.jr-scene__trench, .jr-scene__cap, .jr-scene__mast, .jr-scene__mount, .jr-scene__board { fill: var(--sc-steel-dark); }
+.jr-scene__brace { fill: none; stroke: var(--sc-steel); stroke-width: 1.6; }
+.jr-scene__arm { fill: var(--sc-steel); transform-box: fill-box; transform-origin: 0% 50%; }
+.jr-scene__fin { fill: var(--sc-fin); }
+.jr-scene__band { fill: var(--sc-fin); }
+.jr-scene__seam { fill: var(--sc-rocket-line); }
+.jr-scene__port-rim { fill: var(--jr-brass-400); }
+.jr-scene__port { fill: var(--sc-window); }
+.jr-scene__port-glint { fill: none; stroke: #fff; stroke-width: 1.4; stroke-linecap: round; opacity: 0.8; }
+.jr-scene__clamp { stroke: var(--sc-steel-dark); stroke-width: 3; }
+.jr-scene__steam { fill: var(--sc-steam); opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+.jr-scene__flame { opacity: 0; transform-box: fill-box; transform-origin: 50% 0%; }
+.jr-scene__glow, .jr-scene__trail { opacity: 0; }
+.jr-scene__flame-core { fill: var(--sc-flame-0); }
+
+/* lamps: the four judge lamps and the beacon. Off = grey glass; lit = LED colour with a soft halo. */
+.jr-scene__lamp, .jr-scene__beacon { color: var(--sc-lamp-off); }
+.jr-scene__lamp-core { fill: currentColor; stroke: var(--sc-steel-dark); stroke-width: 1; }
+.jr-scene__lamp-glow { fill: currentColor; opacity: 0; }
+[data-lamp='pass'] { color: var(--jr-pass-led); }
+[data-lamp='warn'] { color: var(--jr-warn-led); }
+[data-lamp='fail'] { color: var(--jr-fail-led); }
+.jr-scene [data-lamp]:not([data-lamp='off']) .jr-scene__lamp-glow { opacity: 0.22; }
+.jr-scene [data-lamp]:not([data-lamp='off']) .jr-scene__lamp-glow + .jr-scene__lamp-glow { opacity: 0.32; }
+
+.jr-scene__wisps > .jr-scene__drift { bottom: -4%; height: 12%; opacity: 0.6; }
+
+/* soft hand-off into the page below */
+.jr-scene__fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 9%;
+  background: linear-gradient(180deg, transparent, var(--sc-fade));
+}
+
+/* ---------------- variants and breakpoints ---------------- */
+.jr-scene--compact { --sun-x: 48%; --sun-y: 72%; --site-x: auto; --site-h: 12.5rem; }
+.jr-scene--compact .jr-scene__site { left: auto; right: 7%; bottom: 7%; }
+.jr-scene--compact .jr-scene__range--m1 > svg { height: 52%; }
+.jr-scene--compact .jr-scene__fade { height: 14%; }
+
+@media (max-width: 960px) {
+  .jr-scene--hero { --sun-x: 34%; --sun-y: 74%; --site-x: auto; --site-h: 15rem; }
+  .jr-scene--hero .jr-scene__site { left: auto; right: 7%; bottom: 4%; }
+}
+/* small screens: fewer layers, no rays */
+@media (max-width: 600px) {
+  .jr-scene__rays, .jr-scene__clouds--far, .jr-scene__wisps { display: none; }
+  .jr-scene--hero { --site-h: 13rem; }
+  .jr-scene--compact { --site-h: 8.5rem; }
+  .jr-scene--compact .jr-scene__site { right: 3%; }
+}
+
+/* ---------------- motion ---------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .jr-scene__drift { will-change: transform; }
+  .jr-scene__lamp:not([data-lamp='off']) { animation: jr-lamp-on 0.5s var(--jr-ease-out) both; }
+}
+/* Cloud drift is driven from LaunchScene.tsx at 4 updates a second (sub-pixel steps at this speed), not every frame:
+   a continuous 60 fps loop would recomposite every scene layer, and the frosted glass above it, on every frame. */
+@keyframes jr-lamp-on { from { opacity: 0.25; } to { opacity: 1; } }
+
+/* hold: beacon pulses amber or red, rocket stays clamped to the pad */
+.jr-scene[data-state='hold-warn'] .jr-scene__beacon,
+.jr-scene[data-state='hold-fail'] .jr-scene__beacon { animation: jr-beacon 2.4s var(--jr-ease-in-out) 1.2s infinite; }
+@keyframes jr-beacon { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* ready: arms swing clear, engine lights, steam billows, a short lift-off, then hold steady in the air */
+.jr-scene[data-state='ready'] .jr-scene__arm { animation: jr-arm 0.7s var(--jr-ease-in-out) 1.1s both; }
+.jr-scene[data-state='ready'] .jr-scene__steam { animation: jr-steam 2.6s var(--jr-ease-out) 1.6s both; }
+.jr-scene[data-state='ready'] .jr-scene__flame { animation: jr-flame 0.6s var(--jr-ease-out) 1.6s both; }
+.jr-scene[data-state='ready'] .jr-scene__glow { animation: jr-fade-in 0.8s var(--jr-ease-out) 1.6s both; }
+.jr-scene[data-state='ready'] .jr-scene__trail { animation: jr-trail 2.4s ease-in 2s both; }
+.jr-scene[data-state='ready'] .jr-scene__rocket { animation: jr-lift 2.4s cubic-bezier(0.55, 0, 0.35, 1) 2s both; }
+.jr-scene[data-state='ready'] .jr-scene__clamp { animation: jr-fade-out 0.3s 1.9s both; }
+@keyframes jr-arm { to { transform: rotate(-38deg); } }
+@keyframes jr-steam { 0% { opacity: 0; transform: scale(0.4); } 30% { opacity: 0.95; } 100% { opacity: 0.55; transform: scale(1.5, 1.25); } }
+@keyframes jr-flame { from { opacity: 0; transform: scaleY(0.3); } to { opacity: 1; transform: none; } }
+@keyframes jr-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes jr-fade-out { to { opacity: 0; } }
+@keyframes jr-trail { from { opacity: 0; } to { opacity: 0.75; } }
+@keyframes jr-lift { from { transform: translateY(0); } to { transform: translateY(-130px); } }
+
+/* paused while the tab is hidden or the scene is off screen */
+.jr-scene.is-paused, .jr-scene.is-paused * { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-scene * { animation-delay: 0s !important; }
+  .jr-scene[data-state='hold-warn'] .jr-scene__beacon, .jr-scene[data-state='hold-fail'] .jr-scene__beacon { animation: none; }
+}
+
+@media print {
+  .jr-scene { display: none !important; }
+}

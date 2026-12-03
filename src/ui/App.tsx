@@ -68,7 +68,10 @@ export function App() {
     if (target) {
       target.tabIndex = -1;
       target.focus({ preventScroll: true });
-      target.scrollIntoView({ block: state.screen === 'landing' && state.error ? 'center' : 'start' });
+      // The error sits inside the form, so bring it into view; otherwise start each screen at the top (the scenery and the
+      // header are part of the first view).
+      if (state.screen === 'landing' && state.error) target.scrollIntoView({ block: 'center' });
+      else window.scrollTo({ top: 0, left: 0 });
     }
     // re-run only when the screen or question changes (not on every progress tick)
   }, [focusKey]);

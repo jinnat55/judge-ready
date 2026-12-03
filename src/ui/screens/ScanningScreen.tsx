@@ -1,6 +1,6 @@
 import type { ScanProgress, ScanStage } from '../../core/types';
 import type { SafeCheckInput } from '../state';
-import { BrandMark, Icon } from '../components';
+import { BrandMark, Icon, ThemeToggle } from '../components';
 
 export interface ScanningScreenProps {
   input: SafeCheckInput;
@@ -37,6 +37,7 @@ export function ScanningScreen({ input, progress, onCancel }: ScanningScreenProp
     <main className="jr-screen jr-scanning">
       <header className="jr-topbar">
         <BrandMark compact />
+        <ThemeToggle />
       </header>
       <div className="jr-plate jr-scan-card">
         <div className="jr-plate__inner jr-scan-card__inner">

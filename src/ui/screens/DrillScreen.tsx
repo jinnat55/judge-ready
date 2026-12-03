@@ -3,7 +3,7 @@ import type { CheckReport, DrillAnswer, FileRef, Question, QuestionCategory } fr
 import { CATEGORY_META } from '../../core/drill/pools';
 import type { DrillSession } from '../state';
 import { fileUrl } from '../links';
-import { BrandMark, DemoDataBanner, Dial, Icon, StatusBadge } from '../components';
+import { BrandMark, DemoDataBanner, Dial, Icon, StatusBadge, ThemeToggle } from '../components';
 
 export interface DrillScreenProps {
   report: CheckReport;
@@ -41,6 +41,7 @@ export function DrillScreen({ report, session, onAnswer, onNext, onFinish, onBac
         <div className="jr-topbar__actions">
           <button type="button" className="jr-btn jr-btn--quiet" onClick={onBack}><Icon name="arrow-left" />Back to results</button>
         </div>
+        <ThemeToggle />
       </header>
       {isSample ? <DemoDataBanner /> : null}
     </>
