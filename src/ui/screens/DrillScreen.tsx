@@ -1,3 +1,4 @@
+import { withInlineCode } from '../inlineCode';
 import { useEffect, useRef, useState } from 'react';
 import type { CheckReport, DrillAnswer, FileRef, Question, QuestionCategory } from '../../core/types';
 import { CATEGORY_META } from '../../core/drill/pools';
@@ -223,11 +224,6 @@ function QuestionView({ report, top, q, index, total, answers, questions, answer
       <p className="jr-help jr-drill-note">{DRILL_HONESTY_NOTE}</p>
     </main>
   );
-}
-
-/** Renders `backtick` spans in generated explanations as <code> instead of showing raw backticks. */
-function withInlineCode(text: string): React.ReactNode[] {
-  return text.split(/(`[^`]+`)/g).map((part, i) => (/^`[^`]+`$/.test(part) ? <code key={i}>{part.slice(1, -1)}</code> : part));
 }
 
 function EvidenceLinks({ report, refs, label = 'Files to open' }: { report: CheckReport; refs: readonly FileRef[]; label?: string }) {

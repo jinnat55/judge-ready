@@ -1,3 +1,4 @@
+import { withInlineCode } from '../inlineCode';
 import type { QaItem } from '../../core/qa/generateQa';
 import { qaToMarkdown } from '../../core/qa/generateQa';
 import { CopyButton } from './index';
@@ -21,13 +22,13 @@ export function QaPrepPanel({ items }: { items: readonly QaItem[] }) {
           {items.map((q) => (
             <li key={q.id} className="jr-qa__item" data-category={q.category}>
               <details>
-                <summary className="jr-qa__q">{q.question}</summary>
+                <summary className="jr-qa__q">{withInlineCode(q.question)}</summary>
                 <div className="jr-qa__body">
-                  <p><strong>Why a judge asks:</strong> {q.whyAsked}</p>
+                  <p><strong>Why a judge asks:</strong> {withInlineCode(q.whyAsked)}</p>
                   <p className="jr-qa__label">You can point to:</p>
-                  <ul>{q.evidence.map((e, i) => <li key={i}>{e}</li>)}</ul>
+                  <ul>{q.evidence.map((e, i) => <li key={i}>{withInlineCode(e)}</li>)}</ul>
                   <p className="jr-qa__label">Answer scaffold:</p>
-                  <ul>{q.scaffold.map((b, i) => <li key={i}>{b}</li>)}</ul>
+                  <ul>{q.scaffold.map((b, i) => <li key={i}>{withInlineCode(b)}</li>)}</ul>
                 </div>
               </details>
             </li>
