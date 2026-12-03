@@ -1,6 +1,6 @@
 /**
  * Presentational components. Props of the original components are unchanged (optional props were added only).
- * Visual system: docs/DESIGN.md ("Night Chambers"). Tokens only; no raw colours here.
+ * Visual system: docs/DESIGN.md ("Launch morning" light theme, "Night chambers" dark theme). Tokens only; no raw colours here.
  */
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type {
@@ -12,6 +12,7 @@ import { NO_AI_SIGNAL_DISCLAIMER, PRODUCT_LIMITATIONS } from '../../core/config'
 import { cachedSnapshotCount, clearSnapshotCache } from '../../core/github/cache';
 import { isSafeHttpUrl } from '../links';
 import { AI_TOOLS } from '../../core/data/aiTools';
+import { setTheme, useTheme } from '../theme';
 
 /* ----------------------------- helpers ----------------------------- */
 
@@ -99,7 +100,7 @@ export function useTilt<T extends HTMLElement>(ref: RefObject<T | null>, maxDeg 
 
 /* ----------------------------- icons ----------------------------- */
 
-export type IconName = 'check' | 'cross' | 'bang' | 'question' | 'half' | 'copy' | 'file' | 'external' | 'arrow-left' | 'refresh' | 'search' | 'play' | 'lock' | 'spark';
+export type IconName = 'check' | 'cross' | 'bang' | 'question' | 'half' | 'copy' | 'file' | 'external' | 'arrow-left' | 'refresh' | 'search' | 'play' | 'lock' | 'spark' | 'sun' | 'moon';
 
 const ICON_PATHS: Readonly<Record<IconName, ReactNode>> = {
   check: <path d="M5 12.5l4.2 4.2L19 7" />,
@@ -116,6 +117,8 @@ const ICON_PATHS: Readonly<Record<IconName, ReactNode>> = {
   play: <path d="M8 5.5v13l10.5-6.5z" />,
   lock: <><rect x="5.5" y="10.5" width="13" height="9" rx="2" /><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5" /></>,
   spark: <path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></>,
+  moon: <path d="M19.5 14.5A7.5 7.5 0 019.5 4.5a7.5 7.5 0 1010 10z" />,
 };
 
 /** Decorative stroke icon (aria-hidden). Meaning is always carried by adjacent text. */
@@ -149,6 +152,22 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
       </svg>
       <span className="jr-brand__name">Judge-Ready</span>
     </span>
+  );
+}
+
+/**
+ * Light / dark switch for the header. aria-pressed reports the dark theme; the choice is kept in memory only
+ * (src/ui/theme.ts), and until it is used the theme follows the system setting.
+ */
+export function ThemeToggle() {
+  const dark = useTheme() === 'dark';
+  return (
+    <button type="button" className="jr-btn jr-btn--quiet jr-theme-toggle" aria-pressed={dark} onClick={() => setTheme(dark ? 'light' : 'dark')}>
+      <span className="jr-theme-toggle__track" aria-hidden="true">
+        <span className="jr-theme-toggle__knob"><Icon name={dark ? 'moon' : 'sun'} /></span>
+      </span>
+      <span className="jr-theme-toggle__label">Dark theme</span>
+    </button>
   );
 }
 
@@ -212,13 +231,13 @@ export function Dial({ value, status, label, caption, size = 'lg' }: DialProps) 
             <stop offset="100%" style={{ stopColor: 'var(--jr-brass-500)' }} />
           </linearGradient>
           <radialGradient id={`well-${uid}`} cx="50%" cy="42%" r="62%">
-            <stop offset="0%" style={{ stopColor: 'var(--jr-ink-800)' }} />
-            <stop offset="70%" style={{ stopColor: 'var(--jr-ink-900)' }} />
-            <stop offset="100%" style={{ stopColor: 'var(--jr-ink-950)' }} />
+            <stop offset="0%" style={{ stopColor: 'var(--jr-dial-well-0)' }} />
+            <stop offset="70%" style={{ stopColor: 'var(--jr-dial-well-1)' }} />
+            <stop offset="100%" style={{ stopColor: 'var(--jr-dial-well-2)' }} />
           </radialGradient>
           <linearGradient id={`gloss-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" style={{ stopColor: 'var(--jr-text)', stopOpacity: 0.16 }} />
-            <stop offset="100%" style={{ stopColor: 'var(--jr-text)', stopOpacity: 0 }} />
+            <stop offset="0%" style={{ stopColor: 'var(--jr-dial-gloss)', stopOpacity: 'var(--jr-dial-gloss-opacity)' as unknown as number }} />
+            <stop offset="100%" style={{ stopColor: 'var(--jr-dial-gloss)', stopOpacity: 0 }} />
           </linearGradient>
         </defs>
         <circle cx="100" cy="100" r="97" className="jr-dial__shadow" />

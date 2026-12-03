@@ -22,103 +22,179 @@
 }
 
 /*
- * Judge-Ready design tokens: "Night Chambers" (ink, brass, and verdict light).
- * Rationale and usage rules: docs/DESIGN.md. Contrast ratios listed are against --jr-bg-raised (#0B1519).
- * Every color pairing used for text meets WCAG AA (>= 4.5:1); most exceed AAA (>= 7:1).
+ * Judge-Ready design tokens. Two themes, one set of names:
+ *   - "Launch morning" (light, default): dawn sky, frosted glass, bright brass instrument.
+ *   - "Night chambers" (dark): ink teal, brass, verdict light. Chosen with the header toggle or by prefers-color-scheme.
+ * src/ui/theme.ts writes data-theme="light|dark" on <html> before the first render, so CSS keys on that attribute only.
+ * Components use the SEMANTIC tokens (surface, line, text, status, led, scene); never raw colours.
+ * Rationale, palette and contrast notes: docs/DESIGN.md.
  */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* ---------- Ink (backgrounds, darkest to lightest) ---------- */
-  --jr-ink-950: #070d10;   /* page base */
-  --jr-ink-900: #0b1519;   /* raised */
-  --jr-ink-850: #0f1d22;
-  --jr-ink-800: #132a31;   /* card */
-  --jr-ink-700: #1a3640;   /* hover / pressed card */
-  --jr-ink-600: #24464f;   /* borders on solid */
-
-  --jr-bg: var(--jr-ink-950);
-  --jr-bg-raised: var(--jr-ink-900);
-  --jr-bg-card: var(--jr-ink-800);
-
-  /* ---------- Text ---------- */
-  --jr-text: #ecf2f1;            /* 16.3:1 */
-  --jr-text-secondary: #a9bcbf;  /* 9.4:1 */
-  --jr-text-muted: #8ca2a6;      /* 6.9:1, still AA on cards (5.6:1) */
-  --jr-text-on-accent: #1b1304;  /* on brass: 9.3:1 */
-
-  /* ---------- Brand accent: brass (the judge's gavel / bench fittings) ---------- */
+  /* ---------- Fixed brand ramps (shared by both themes) ---------- */
+  --jr-brass-100: #fbefd4;
   --jr-brass-200: #f3dcae;
-  --jr-brass-300: #e8c88a;
-  --jr-brass-400: #d8b46a;       /* primary accent, 9.4:1 */
-  --jr-brass-500: #c09650;
-  --jr-brass-600: #9c7536;
-  --jr-accent: var(--jr-brass-400);
-  --jr-accent-gradient: linear-gradient(180deg, var(--jr-brass-300) 0%, var(--jr-brass-400) 45%, var(--jr-brass-600) 100%);
+  --jr-brass-300: #ebc77f;
+  --jr-brass-400: #d9ad57;
+  --jr-brass-500: #c0913c;
+  --jr-brass-600: #9a6e24;
+  --jr-brass-700: #7a5212;
+  --jr-navy-900: #0e2238;
+  --jr-navy-700: #273d57;
 
-  /* ---------- Verdict / status (never rely on color alone: always pair with icon + text) ---------- */
-  --jr-pass: #45d39f;     /* jade, 9.8:1 */
-  --jr-warn: #ff8c42;     /* saffron, 8.0:1 (deliberately more orange than brass) */
-  --jr-fail: #ff6b61;     /* coral, 6.6:1 */
-  --jr-info: #7db7e8;     /* steel blue, 8.6:1 */
-  --jr-unknown: #9aa9b5;  /* slate, 7.7:1 */
-  --jr-pass-glow: rgb(69 211 159 / 0.35);
-  --jr-warn-glow: rgb(255 140 66 / 0.32);
-  --jr-fail-glow: rgb(255 107 97 / 0.35);
-  --jr-info-glow: rgb(125 183 232 / 0.3);
-  --jr-unknown-glow: rgb(154 169 181 / 0.28);
-  --jr-pass-tint: rgb(69 211 159 / 0.12);
-  --jr-warn-tint: rgb(255 140 66 / 0.12);
-  --jr-fail-tint: rgb(255 107 97 / 0.12);
-  --jr-info-tint: rgb(125 183 232 / 0.1);
-  --jr-unknown-tint: rgb(154 169 181 / 0.1);
-
-  /* Physical-badge and plate materials */
-  --jr-bevel: inset 0 1px 0 rgb(255 255 255 / 0.13), inset 0 -1px 0 rgb(0 0 0 / 0.45);
-  --jr-well: inset 0 2px 8px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 0 rgb(255 255 255 / 0.05);
-  --jr-brass-sheen: linear-gradient(135deg, var(--jr-brass-200) 0%, var(--jr-brass-400) 28%, var(--jr-brass-600) 55%, var(--jr-brass-300) 78%, var(--jr-brass-500) 100%);
-
-  /* ---------- Glass surfaces (layered) ---------- */
-  --jr-glass-1: rgb(19 42 49 / 0.55);     /* standard card */
-  --jr-glass-2: rgb(26 54 64 / 0.62);     /* elevated (scorecard, modal) */
-  --jr-glass-3: rgb(36 70 79 / 0.7);      /* top layer (popover, active option) */
-  --jr-glass-blur: blur(18px) saturate(140%);
-  --jr-glass-border: rgb(176 214 224 / 0.12);
-  --jr-glass-border-strong: rgb(216 180 106 / 0.35);  /* brass hairline for hero surfaces */
-  --jr-glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.07);      /* top edge light catch */
-  --jr-glass-innershade: inset 0 -1px 0 rgb(0 0 0 / 0.35);          /* bottom edge */
-
-  /* ---------- Depth (3D) shadows: ambient + key light, cool-tinted ---------- */
-  --jr-shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(2 8 10 / 0.35);
-  --jr-shadow-2: 0 2px 4px rgb(0 0 0 / 0.4), 0 12px 28px rgb(2 8 10 / 0.45), 0 24px 48px -12px rgb(2 8 10 / 0.5);
-  --jr-shadow-3: 0 4px 8px rgb(0 0 0 / 0.45), 0 24px 56px rgb(2 8 10 / 0.55), 0 48px 96px -24px rgb(0 0 0 / 0.6);
-  --jr-shadow-pressed: inset 0 2px 6px rgb(0 0 0 / 0.45);
-  --jr-glow-accent: 0 0 0 1px rgb(216 180 106 / 0.4), 0 8px 32px rgb(216 180 106 / 0.18);
-
-  /* ---------- Page atmosphere ---------- */
+  /* ---------- Page ---------- */
+  --jr-bg: #eaf1f7;                 /* morning haze */
   --jr-page-gradient:
-    radial-gradient(1200px 600px at 15% -10%, rgb(40 92 104 / 0.35), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgb(216 180 106 / 0.08), transparent 55%),
-    linear-gradient(180deg, var(--jr-ink-950) 0%, #050a0c 100%);
-  --jr-noise-opacity: 0.035; /* optional SVG grain overlay; keep subtle */
+    radial-gradient(1100px 520px at 88% 0%, rgb(255 214 170 / 0.45), transparent 62%),
+    radial-gradient(900px 600px at 0% 30%, rgb(176 214 240 / 0.5), transparent 60%),
+    radial-gradient(1200px 700px at 60% 110%, rgb(255 226 196 / 0.35), transparent 60%),
+    linear-gradient(180deg, #dcebf6 0%, #eaf1f7 38%, #eef3f8 100%);
+  --jr-noise-opacity: 0.025;
+
+  /* ---------- Text (contrast vs page #EAF1F7 / glass #F7FAFC) ---------- */
+  --jr-text: #0e2238;               /* 14.1 / 15.4 */
+  --jr-text-secondary: #394c62;     /* 7.7 / 8.4 */
+  --jr-text-muted: #4e6177;         /* 5.6 / 6.1 */
+  --jr-text-on-accent: #241703;     /* on brass: 10+ */
+  --jr-text-on-led: #0e2238;        /* icon ink on a lit LED */
+  --jr-emboss: 0 1px 0 rgb(255 255 255 / 0.75);
+  --jr-link: #7a5212;               /* bronze, 6.0 */
+  --jr-link-hover: #5a3a08;
+  --jr-accent-ink: #7a5212;         /* brass used as text */
+  --jr-accent: var(--jr-brass-400);
+  --jr-accent-gradient: linear-gradient(180deg, #f6dba0 0%, var(--jr-brass-300) 30%, var(--jr-brass-400) 62%, var(--jr-brass-500) 100%);
+  --jr-accent-border: var(--jr-brass-600);
+  --jr-accent-glow: rgb(217 173 87 / 0.38);
+  --jr-brass-sheen: linear-gradient(135deg, var(--jr-brass-100) 0%, var(--jr-brass-300) 28%, var(--jr-brass-500) 55%, var(--jr-brass-200) 78%, var(--jr-brass-400) 100%);
+
+  /* ---------- Status (text-safe ink, AA on light surfaces and tints) + LED (vivid fill, never text) ---------- */
+  --jr-pass: #076b45;
+  --jr-warn: #9e4400;
+  --jr-fail: #b8261c;
+  --jr-info: #1d5b99;
+  --jr-unknown: #4e5f74;
+  --jr-pass-led: #24c77f;
+  --jr-warn-led: #ff9d2e;
+  --jr-fail-led: #f24c3f;
+  --jr-info-led: #4f9be0;
+  --jr-unknown-led: #9fb0c3;
+  --jr-pass-glow: rgb(36 199 127 / 0.42);
+  --jr-warn-glow: rgb(255 157 46 / 0.42);
+  --jr-fail-glow: rgb(242 76 63 / 0.4);
+  --jr-info-glow: rgb(79 155 224 / 0.35);
+  --jr-unknown-glow: rgb(159 176 195 / 0.35);
+  --jr-pass-tint: rgb(36 199 127 / 0.12);
+  --jr-warn-tint: rgb(255 157 46 / 0.14);
+  --jr-fail-tint: rgb(242 76 63 / 0.1);
+  --jr-info-tint: rgb(79 155 224 / 0.12);
+  --jr-unknown-tint: rgb(159 176 195 / 0.16);
+
+  /* ---------- Surfaces: frosted glass with real depth ---------- */
+  --jr-glass-1: rgb(255 255 255 / 0.66);
+  --jr-glass-2: rgb(255 255 255 / 0.78);
+  --jr-glass-3: rgb(255 255 255 / 0.9);
+  --jr-glass-blur: blur(20px) saturate(160%);
+  --jr-glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 42%);
+  --jr-glass-border: rgb(255 255 255 / 0.85);
+  --jr-glass-border-strong: rgb(192 145 60 / 0.55);
+  --jr-glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.95);
+  --jr-glass-innershade: inset 0 -1px 0 rgb(22 44 74 / 0.06);
+  --jr-surface-inset: rgb(255 255 255 / 0.62);    /* tiles inside a panel */
+  --jr-surface-inset-hover: rgb(255 255 255 / 0.9);
+  --jr-surface-well: #f4f8fb;                     /* recessed: inputs, code, meters */
+  --jr-surface-control: linear-gradient(180deg, #ffffff, #eef3f8);
+  --jr-surface-strong: #ffffff;
+  --jr-line: rgb(39 61 87 / 0.14);
+  --jr-line-strong: rgb(39 61 87 / 0.28);
+  --jr-line-control: rgb(39 61 87 / 0.42);        /* 3:1 for control boundaries */
+  --jr-hover-wash: rgb(39 61 87 / 0.05);
+  --jr-plate-frame: linear-gradient(150deg, rgb(255 255 255 / 0.95), rgb(235 199 127 / 0.7) 30%, rgb(192 145 60 / 0.35) 62%, rgb(255 255 255 / 0.9));
+  --jr-plate-light: radial-gradient(120% 70% at 25% 0%, rgb(255 236 206 / 0.55), transparent 60%);
+
+  /* Physical materials */
+  --jr-bevel: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(22 44 74 / 0.08);
+  --jr-well: inset 0 2px 5px rgb(22 44 74 / 0.1), inset 0 0 0 1px rgb(22 44 74 / 0.08), 0 1px 0 rgb(255 255 255 / 0.9);
+  --jr-lamp-off: radial-gradient(circle at 36% 30%, #ffffff 0 12%, #d6e0ea 55%, #aebccb 100%);
+  --jr-lamp-ring: rgb(255 255 255 / 0.95);
+  --jr-lamp-rim: rgb(192 145 60 / 0.55);
+  --jr-keycap: linear-gradient(180deg, #ffffff, #e3ebf3);
+  --jr-keycap-edge: #c5d2df;
+
+  /* Dial (bright glass-and-metal instrument) */
+  --jr-dial-well-0: #ffffff;
+  --jr-dial-well-1: #eef3f8;
+  --jr-dial-well-2: #d7e2ec;
+  --jr-dial-groove: #b9c7d6;
+  --jr-dial-tick: #c8d4e0;
+  --jr-dial-track: rgb(22 44 74 / 0.08);
+  --jr-dial-gloss: #ffffff;
+  --jr-dial-gloss-opacity: 0.7;
+  --jr-dial-shadow: rgb(22 44 74 / 0.28);
+
+  /* ---------- Depth: ambient + key light, navy-tinted ---------- */
+  --jr-shadow-1: 0 1px 2px rgb(22 44 74 / 0.08), 0 4px 12px rgb(22 44 74 / 0.07);
+  --jr-shadow-2: 0 1px 2px rgb(22 44 74 / 0.06), 0 10px 24px rgb(22 44 74 / 0.08), 0 28px 56px -18px rgb(22 44 74 / 0.18);
+  --jr-shadow-3: 0 2px 4px rgb(22 44 74 / 0.06), 0 18px 40px rgb(22 44 74 / 0.12), 0 50px 90px -30px rgb(22 44 74 / 0.3);
+  --jr-shadow-pressed: inset 0 2px 5px rgb(22 44 74 / 0.18);
+  --jr-glow-accent: 0 0 0 1px rgb(192 145 60 / 0.4), 0 8px 32px rgb(217 173 87 / 0.25);
+  --jr-footer-bg: linear-gradient(180deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.7));
+
+  /* ---------- Scene: "Launch morning" palette (src/ui/components/LaunchScene.tsx) ---------- */
+  --sc-sky-0: #8fc3ea;              /* zenith */
+  --sc-sky-1: #bfdff4;
+  --sc-sky-2: #e8eef2;
+  --sc-sky-3: #ffdcbc;              /* peach horizon */
+  --sc-sky-4: #ffc98e;              /* gold */
+  --sc-sun-core: #fffaf0;
+  --sc-sun-glow: rgb(255 214 140 / 0.85);
+  --sc-sun-halo: rgb(255 226 180 / 0.55);
+  --sc-ray: rgb(255 240 214 / 0.38);
+  --sc-cloud: #ffffff;
+  --sc-cloud-shade: #f4dccb;
+  --sc-cloud-opacity: 0.92;
+  --sc-stars: 0;
+  --sc-m1: #c9d3ea;  --sc-m1-lit: #f3dcd0;  --sc-m1-shade: #b3bfdc;   /* far: lavender haze */
+  --sc-m2: #a3b5d6;  --sc-m2-lit: #e9cdbf;  --sc-m2-shade: #8ea2c8;
+  --sc-m3: #7c96bd;  --sc-m3-lit: #d7b9a8;  --sc-m3-shade: #6a83ad;
+  --sc-m4: #5e7d8e;  --sc-m4-lit: #93a98f;  --sc-m4-shade: #4f6b7c;   /* near hills: cool green */
+  --sc-haze: rgb(246 232 222 / 0.85);
+  --sc-ground-0: #d2d6c2;
+  --sc-ground-1: #a9b9a6;
+  --sc-grid: rgb(255 255 255 / 0.22);
+  --sc-fade: var(--jr-bg);
+  --sc-steel: #50657c;
+  --sc-steel-lit: #8fa3b8;
+  --sc-steel-dark: #33475d;
+  --sc-rocket: #fbfcfd;
+  --sc-rocket-shade: #c9d5e1;
+  --sc-rocket-line: #9fb1c3;
+  --sc-fin: #24456b;
+  --sc-window: #3f6d99;
+  --sc-pad: #d5dde4;
+  --sc-pad-shade: #9fadbb;
+  --sc-steam: #ffffff;
+  --sc-flame-0: #fff6d8;
+  --sc-flame-1: #ffc25a;
+  --sc-flame-2: #ff7a2e;
+  --sc-lamp-off: #8a9bb0;
 
   /* ---------- Typography ---------- */
-  /* Display: Libre Caslon Text (the typeface of printed rules and court papers). Body: Atkinson Hyperlegible Next
-     (designed by the Braille Institute for low-vision readers; fits a tool about clarity and access). */
   --jr-font-display: "Libre Caslon Text", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --jr-font-body: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --jr-font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
 
   /* Type scale (1.25 major third; fluid for display sizes) */
-  --jr-text-xs: 0.75rem;    /* 12 */
+  --jr-text-xs: 0.8125rem;  /* 13 */
   --jr-text-sm: 0.875rem;   /* 14 */
   --jr-text-md: 1rem;       /* 16 base */
   --jr-text-lg: 1.25rem;    /* 20 */
   --jr-text-xl: 1.5625rem;  /* 25 */
   --jr-text-2xl: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem);
   --jr-text-3xl: clamp(2.25rem, 1.7rem + 2.4vw, 3.25rem);
-  --jr-text-score: clamp(4rem, 3rem + 5vw, 6.5rem);  /* readiness number */
-  --jr-leading-tight: 1.15;
+  --jr-text-hero: clamp(2.4rem, 1.5rem + 3.6vw, 4.6rem);
+  --jr-text-score: clamp(4rem, 3rem + 5vw, 6.5rem);
+  --jr-leading-tight: 1.12;
   --jr-leading-normal: 1.55;
   --jr-weight-regular: 400;
   --jr-weight-medium: 550;
@@ -135,7 +211,7 @@
   --jr-space-7: 3rem;
   --jr-space-8: 4rem;
   --jr-space-9: 6rem;
-  --jr-content-max: 72rem;
+  --jr-content-max: 74rem;
   --jr-reading-max: 44rem;
 
   /* ---------- Radii ---------- */
@@ -148,25 +224,162 @@
   /* ---------- Motion ---------- */
   --jr-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --jr-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --jr-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);  /* small overshoot for verdict chip only */
+  --jr-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --jr-dur-instant: 80ms;
   --jr-dur-fast: 160ms;
   --jr-dur-base: 240ms;
   --jr-dur-slow: 420ms;
-  --jr-dur-score: 1200ms;   /* readiness dial count-up */
-  --jr-stagger: 60ms;       /* list item entrance stagger */
-  --jr-lift: translateY(-2px);   /* hover lift for cards/buttons */
-  --jr-tilt-max: 4deg;      /* max pointer tilt on hero scorecard */
+  --jr-dur-score: 1200ms;
+  --jr-stagger: 60ms;
+  --jr-lift: translateY(-2px);
+  --jr-press: translateY(1px) scale(0.985);
+  --jr-tilt-max: 4deg;
 
-  /* ---------- Focus (visible on every surface; 12.9:1 vs raised bg) ---------- */
-  --jr-focus-color: #8fe3ff;
-  --jr-focus-ring: 0 0 0 2px var(--jr-bg), 0 0 0 4px var(--jr-focus-color);
+  /* ---------- Focus (blue ring: 5.0:1 on page, 5.5:1 on glass) ---------- */
+  --jr-focus-color: #1b5fd6;
+  --jr-focus-ring: 0 0 0 2px var(--jr-surface-strong), 0 0 0 4px var(--jr-focus-color);
 
   /* ---------- Z layers ---------- */
   --jr-z-base: 0;
   --jr-z-raised: 10;
   --jr-z-sticky: 100;
   --jr-z-toast: 1000;
+}
+
+/* =====================================================================================================
+ * "Night chambers" (dark). Same names, the original ink-and-brass values.
+ * ===================================================================================================== */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --jr-bg: #070d10;
+  --jr-page-gradient:
+    radial-gradient(1200px 600px at 15% -10%, rgb(40 92 104 / 0.35), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgb(216 180 106 / 0.08), transparent 55%),
+    linear-gradient(180deg, #070d10 0%, #050a0c 100%);
+  --jr-noise-opacity: 0.035;
+
+  --jr-text: #ecf2f1;
+  --jr-text-secondary: #a9bcbf;
+  --jr-text-muted: #8ca2a6;
+  --jr-text-on-accent: #1b1304;
+  --jr-text-on-led: #070d10;
+  --jr-emboss: 0 1px 0 rgb(0 0 0 / 0.65);
+  --jr-link: var(--jr-brass-300);
+  --jr-link-hover: var(--jr-brass-200);
+  --jr-accent-ink: var(--jr-brass-200);
+  --jr-accent-gradient: linear-gradient(180deg, var(--jr-brass-300) 0%, var(--jr-brass-400) 45%, var(--jr-brass-600) 100%);
+  --jr-accent-glow: rgb(216 180 106 / 0.22);
+
+  --jr-pass: #45d39f;
+  --jr-warn: #ff8c42;
+  --jr-fail: #ff6b61;
+  --jr-info: #7db7e8;
+  --jr-unknown: #9aa9b5;
+  --jr-pass-led: #45d39f;
+  --jr-warn-led: #ff8c42;
+  --jr-fail-led: #ff6b61;
+  --jr-info-led: #7db7e8;
+  --jr-unknown-led: #9aa9b5;
+  --jr-pass-glow: rgb(69 211 159 / 0.35);
+  --jr-warn-glow: rgb(255 140 66 / 0.32);
+  --jr-fail-glow: rgb(255 107 97 / 0.35);
+  --jr-info-glow: rgb(125 183 232 / 0.3);
+  --jr-unknown-glow: rgb(154 169 181 / 0.28);
+  --jr-pass-tint: rgb(69 211 159 / 0.12);
+  --jr-warn-tint: rgb(255 140 66 / 0.12);
+  --jr-fail-tint: rgb(255 107 97 / 0.12);
+  --jr-info-tint: rgb(125 183 232 / 0.1);
+  --jr-unknown-tint: rgb(154 169 181 / 0.1);
+
+  --jr-glass-1: rgb(19 42 49 / 0.62);
+  --jr-glass-2: rgb(26 54 64 / 0.7);
+  --jr-glass-3: rgb(36 70 79 / 0.78);
+  --jr-glass-blur: blur(18px) saturate(140%);
+  --jr-glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.04), transparent 38%);
+  --jr-glass-border: rgb(176 214 224 / 0.13);
+  --jr-glass-border-strong: rgb(216 180 106 / 0.38);
+  --jr-glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --jr-glass-innershade: inset 0 -1px 0 rgb(0 0 0 / 0.35);
+  --jr-surface-inset: rgb(7 13 16 / 0.45);
+  --jr-surface-inset-hover: rgb(7 13 16 / 0.6);
+  --jr-surface-well: #070d10;
+  --jr-surface-control: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 60%), #1a3640;
+  --jr-surface-strong: #0b1519;
+  --jr-line: rgb(176 214 224 / 0.14);
+  --jr-line-strong: rgb(176 214 224 / 0.28);
+  --jr-line-control: rgb(176 214 224 / 0.3);
+  --jr-hover-wash: rgb(255 255 255 / 0.04);
+  --jr-plate-frame: linear-gradient(150deg, rgb(243 220 174 / 0.55), rgb(156 117 54 / 0.18) 35%, rgb(216 180 106 / 0.08) 65%, rgb(243 220 174 / 0.35));
+  --jr-plate-light: radial-gradient(120% 70% at 30% 0%, rgb(64 120 132 / 0.22), transparent 60%);
+
+  --jr-bevel: inset 0 1px 0 rgb(255 255 255 / 0.13), inset 0 -1px 0 rgb(0 0 0 / 0.45);
+  --jr-well: inset 0 2px 8px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 0 rgb(255 255 255 / 0.05);
+  --jr-lamp-off: radial-gradient(circle at 36% 30%, rgb(255 255 255 / 0.25) 0 10%, #24464f 55%, #0f1d22 100%);
+  --jr-lamp-ring: #0b1519;
+  --jr-lamp-rim: rgb(216 180 106 / 0.35);
+  --jr-keycap: linear-gradient(180deg, #24464f, #0f1d22);
+  --jr-keycap-edge: #070d10;
+
+  --jr-dial-well-0: #132a31;
+  --jr-dial-well-1: #0b1519;
+  --jr-dial-well-2: #070d10;
+  --jr-dial-groove: #070d10;
+  --jr-dial-tick: #24464f;
+  --jr-dial-track: rgb(0 0 0 / 0.45);
+  --jr-dial-gloss: #ecf2f1;
+  --jr-dial-gloss-opacity: 0.16;
+  --jr-dial-shadow: rgb(0 0 0 / 0.55);
+
+  --jr-shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(2 8 10 / 0.35);
+  --jr-shadow-2: 0 2px 4px rgb(0 0 0 / 0.4), 0 12px 28px rgb(2 8 10 / 0.45), 0 24px 48px -12px rgb(2 8 10 / 0.5);
+  --jr-shadow-3: 0 4px 8px rgb(0 0 0 / 0.45), 0 24px 56px rgb(2 8 10 / 0.55), 0 48px 96px -24px rgb(0 0 0 / 0.6);
+  --jr-shadow-pressed: inset 0 2px 6px rgb(0 0 0 / 0.45);
+  --jr-glow-accent: 0 0 0 1px rgb(216 180 106 / 0.4), 0 8px 32px rgb(216 180 106 / 0.18);
+  --jr-footer-bg: linear-gradient(180deg, rgb(7 13 16 / 0.6), rgb(5 10 12 / 0.9));
+
+  /* Scene at night: the evening before launch. Same geometry, moonlit palette, stars on. */
+  --sc-sky-0: #050b14;
+  --sc-sky-1: #0b1a2b;
+  --sc-sky-2: #12293a;
+  --sc-sky-3: #1f3d4a;
+  --sc-sky-4: #3a4a4a;
+  --sc-sun-core: #f2f0e6;
+  --sc-sun-glow: rgb(200 220 235 / 0.35);
+  --sc-sun-halo: rgb(150 190 215 / 0.18);
+  --sc-ray: rgb(160 200 225 / 0.08);
+  --sc-cloud: #3a5263;
+  --sc-cloud-shade: #1e3242;
+  --sc-cloud-opacity: 0.55;
+  --sc-stars: 1;
+  --sc-m1: #1c3344;  --sc-m1-lit: #2b4a5c;  --sc-m1-shade: #162b3a;
+  --sc-m2: #16293a;  --sc-m2-lit: #24414f;  --sc-m2-shade: #112232;
+  --sc-m3: #102030;  --sc-m3-lit: #1c3646;  --sc-m3-shade: #0c1a28;
+  --sc-m4: #0b1820;  --sc-m4-lit: #15303a;  --sc-m4-shade: #08131a;
+  --sc-haze: rgb(30 60 72 / 0.6);
+  --sc-ground-0: #0e1f26;
+  --sc-ground-1: #08141a;
+  --sc-grid: rgb(143 227 255 / 0.1);
+  --sc-steel: #2b4352;
+  --sc-steel-lit: #4d6a7a;
+  --sc-steel-dark: #15242d;
+  --sc-rocket: #dfe8ec;
+  --sc-rocket-shade: #7f939c;
+  --sc-rocket-line: #6d8590;
+  --sc-fin: #9c7536;
+  --sc-window: #8fe3ff;
+  --sc-pad: #2a3d46;
+  --sc-pad-shade: #142229;
+  --sc-steam: #9fb6c2;
+  --sc-lamp-off: #3a5260;
+
+  --jr-focus-color: #8fe3ff;
+}
+
+/* Bright surfaces need slightly more opaque glass when the scene is not behind them on small screens. */
+@media (max-width: 600px) {
+  :root { --jr-glass-1: rgb(255 255 255 / 0.74); }
+  :root[data-theme='dark'] { --jr-glass-1: rgb(19 42 49 / 0.7); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -178,25 +391,31 @@
     --jr-dur-score: 0ms;
     --jr-stagger: 0ms;
     --jr-lift: none;
+    --jr-press: none;
     --jr-tilt-max: 0deg;
   }
 }
 
 @media (prefers-contrast: more) {
   :root {
-    --jr-glass-1: var(--jr-ink-800);
-    --jr-glass-2: var(--jr-ink-700);
-    --jr-glass-3: var(--jr-ink-600);
-    --jr-glass-border: rgb(236 242 241 / 0.45);
+    --jr-glass-1: #ffffff;
+    --jr-glass-2: #ffffff;
+    --jr-glass-3: #ffffff;
+    --jr-line: rgb(14 34 56 / 0.5);
+    --jr-glass-border: rgb(14 34 56 / 0.5);
     --jr-text-muted: var(--jr-text-secondary);
+  }
+  :root[data-theme='dark'] {
+    --jr-glass-1: #132a31;
+    --jr-glass-2: #1a3640;
+    --jr-glass-3: #24464f;
+    --jr-line: rgb(236 242 241 / 0.45);
+    --jr-glass-border: rgb(236 242 241 / 0.45);
   }
 }
 
 /* Fallback when backdrop-filter is unsupported: solid surfaces keep contrast. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root {
-    --jr-glass-1: var(--jr-ink-800);
-    --jr-glass-2: var(--jr-ink-700);
-    --jr-glass-3: var(--jr-ink-600);
-  }
+  :root { --jr-glass-1: #f8fbfd; --jr-glass-2: #fbfdfe; --jr-glass-3: #ffffff; }
+  :root[data-theme='dark'] { --jr-glass-1: #132a31; --jr-glass-2: #1a3640; --jr-glass-3: #24464f; }
 }
