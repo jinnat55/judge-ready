@@ -13,6 +13,8 @@ trailer, and Judge-Ready's own AI-signal check reports this repository according
 
 Other AI tools: ChatGPT and Gemini were used only for second opinions and critique during idea selection and review (they never wrote code in this repository). Claude (chat) was used for web research on prior art and for planning.
 
+Demo video: the voiceover was generated with the Kokoro text-to-speech model (Apache-2.0) and the screen capture was scripted with Playwright; the video shows the bundled fictional sample reports. Neither tool is part of the app or a dependency.
+
 ## Human role
 
 - jinnat55 chose the problem, set the requirements and constraints (client-side only, no paid APIs, honest
