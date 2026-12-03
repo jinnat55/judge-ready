@@ -28,7 +28,7 @@ Judge-Ready addresses both sides in one place: **submission evidence** and **pro
    disclosure (README versus the declared dependencies), limitations, demo link, event-window statement, and a scan for
    patterns that resemble secrets (always masked).
 2. **The judge's first 2 minutes.** Four lamps that answer the four questions above, plus a separate
-   "repository readiness snapshot". It is not a judge's score.
+   "repository readiness snapshot". It is a snapshot of selected checks, not a prediction of how judges will score.
 3. **Disclosure draft.** A copy-paste draft built only from what was found. Anything unknown is marked
    `[[FILL IN: ...]]`; nothing is invented.
 4. **AI signals.** Reports selected signals from commits (Co-Authored-By trailers, bot authors, "Generated with"
@@ -75,7 +75,7 @@ add `#sample-weak` / `#sample-strong` to the URL.
 - Commit timestamps can be changed, so event-window results are evidence, not proof.
 - GitHub allows 60 unauthenticated REST requests per hour; secondary limits may differ. Without a token, a few scans
   per hour is the limit.
-- This tool does not guarantee eligibility or a prize and is not affiliated with any hackathon.
+- This tool cannot promise eligibility or a prize and is not affiliated with any hackathon.
 - Real-repository behaviour was verified on this project's own repository on the live site. Private, empty and very
   large repositories were tested against mocked GitHub responses only.
 - The narrow audience (hackathon participants) limits how widely it is useful.

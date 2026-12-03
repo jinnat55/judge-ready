@@ -5,6 +5,11 @@ import type { SafeCheckInput } from '../state';
 import { isJudgeReadyError } from '../../core/errors';
 import { parseRepoUrl } from '../../core/github/parseRepoUrl';
 import { BrandMark, ErrorBanner, Icon, useTilt } from '../components';
+import { CustomPackEditor } from '../components/CustomPackEditor';
+import { downloadTextFile } from '../download';
+import { CUSTOM_PACK_ID, getCustomPackText, setCustomPack, setCustomPackText } from '../../rules/customPack';
+import { MAX_PACK_BYTES, validatePackText } from '../../rules/validatePack';
+import genericDevpost from '../../rules/packs/generic-devpost.json';
 
 export interface LandingScreenProps {
   packOptions: ReadonlyArray<{ id: string; name: string; description: string }>;
@@ -43,10 +48,45 @@ export function LandingScreen(props: LandingScreenProps) {
   const [token, setToken] = useState('');
   const [tokenOpen, setTokenOpen] = useState(props.error?.code === 'bad-token');
   const [urlError, setUrlError] = useState<string | null>(null);
+  const [customText, setCustomText] = useState(getCustomPackText());
+  const [customErrors, setCustomErrors] = useState<string[] | null>(null);
+  const [customOk, setCustomOk] = useState<string | null>(null);
   const urlRef = useRef<HTMLInputElement>(null);
   const tokenRef = useRef<HTMLInputElement>(null);
   const docket = useRef<HTMLFormElement>(null);
   useTilt(docket, 3);
+
+  /** Validate the custom pack (if chosen) and put it in memory. Returns false and shows the errors when invalid. */
+  const prepareCustomPack = (text = customText): boolean => {
+    const result = validatePackText(text);
+    if (!result.ok) {
+      setCustomErrors(result.errors);
+      setCustomOk(null);
+      setTimeout(() => document.getElementById('custom-pack-status')?.focus(), 0);
+      return false;
+    }
+    setCustomPack(result.pack);
+    setCustomPackText(text);
+    setCustomErrors(null);
+    setCustomOk(`Pack "${result.pack.name}" is valid: ${result.pack.rules.length} rule${result.pack.rules.length === 1 ? '' : 's'}. It is not verified by Judge-Ready.`);
+    return true;
+  };
+  const readCustomFile = (file: File): void => {
+    if (file.size > MAX_PACK_BYTES) {
+      setCustomErrors([`$: the file is larger than ${MAX_PACK_BYTES / 1024} KB.`]);
+      setCustomOk(null);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = typeof reader.result === 'string' ? reader.result : '';
+      setCustomText(text);
+      prepareCustomPack(text);
+    };
+    reader.onerror = () => setCustomErrors(['$: the file could not be read.']);
+    reader.readAsText(file);
+  };
+  const isCustom = packId === CUSTOM_PACK_ID;
 
   const submitUrl = (value: string): void => {
     try {
@@ -57,11 +97,15 @@ export function LandingScreen(props: LandingScreenProps) {
       return;
     }
     setUrlError(null);
+    if (isCustom && !prepareCustomPack()) return;
     const trimmed = token.trim();
     props.onSubmit({ kind: 'url', url: value.trim(), packId, ...(trimmed ? { token: trimmed } : {}) });
   };
 
-  const openSample = (id: FixtureId): void => props.onSubmit({ kind: 'fixture', fixtureId: id, packId });
+  const openSample = (id: FixtureId): void => {
+    if (isCustom && !prepareCustomPack()) return;
+    props.onSubmit({ kind: 'fixture', fixtureId: id, packId });
+  };
 
   const onErrorAction = (action: 'retry' | 'use-sample' | 'edit-url' | 'add-token'): void => {
     switch (action) {
@@ -161,6 +205,25 @@ export function LandingScreen(props: LandingScreenProps) {
                   </span>
                 </label>
               ))}
+              <label className="jr-pack">
+                <input type="radio" name="pack" value={CUSTOM_PACK_ID} checked={isCustom} onChange={() => setPackId(CUSTOM_PACK_ID)} aria-describedby="custom-pack-option-desc" />
+                <span className="jr-pack__radio" aria-hidden="true" />
+                <span className="jr-pack__text">
+                  <span className="jr-pack__name">Use your own rule pack (JSON)</span>
+                  <span id="custom-pack-option-desc" className="jr-pack__desc">Paste or upload a pack for a hackathon that is not listed. It is checked here, never uploaded.</span>
+                </span>
+              </label>
+              {isCustom ? (
+                <CustomPackEditor
+                  text={customText}
+                  onText={(t) => { setCustomText(t); setCustomErrors(null); setCustomOk(null); }}
+                  errors={customErrors}
+                  okMessage={customOk}
+                  onValidate={() => { prepareCustomPack(); }}
+                  onFile={readCustomFile}
+                  onDownloadTemplate={() => downloadTextFile('judge-ready-rule-pack-template.json', `${JSON.stringify(genericDevpost, null, 2)}\n`, 'application/json')}
+                />
+              ) : null}
             </fieldset>
 
             <details className="jr-token" open={tokenOpen} onToggle={(e) => setTokenOpen((e.currentTarget as HTMLDetailsElement).open)}>

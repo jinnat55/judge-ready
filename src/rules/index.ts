@@ -1,6 +1,7 @@
 import type { RulePack } from '../core/types';
 import { JudgeReadyError } from '../core/errors';
 import { validateRulePack } from '../core/rules/engine';
+import { CUSTOM_PACK_ID, getCustomPack } from './customPack';
 import launchpadHacks from './packs/launchpad-hacks.json';
 import genericDevpost from './packs/generic-devpost.json';
 
@@ -24,6 +25,11 @@ export const PACK_OPTIONS: ReadonlyArray<{ id: string; name: string; description
  */
 const packCache = new Map<string, RulePack>();
 export function getPack(id: string): RulePack {
+  if (id === CUSTOM_PACK_ID) {
+    const custom = getCustomPack();
+    if (!custom) throw new JudgeReadyError('unknown-pack', 'No custom rule pack is loaded. Paste your pack JSON first.');
+    return validateRulePack(custom);
+  }
   const cached = packCache.get(id);
   if (cached) return cached;
   const raw = BUNDLED_PACKS.find((p) => typeof p === 'object' && p !== null && (p as { id?: unknown }).id === id);

@@ -1,0 +1,20 @@
+/*
+ * Styles for the report export, custom rule pack, Q&A prep and compare features. Uses only existing tokens.
+ * The design pass may restyle freely; class names are the contract (jr-custom*, jr-toolbar, jr-qa*, jr-since*).
+ */
+.jr-textarea {
+  font-family: var(--jr-font-mono, ui-monospace, monospace);
+  font-size: var(--jr-text-sm);
+  color: var(--jr-text);
+  background: var(--jr-ink-950);
+  border: 1px solid rgb(176 214 224 / 0.16);
+  border-radius: var(--jr-radius-md);
+  padding: var(--jr-space-3) var(--jr-space-4);
+  width: 100%;
+  min-height: 10rem;
+  resize: vertical;
+}
+.jr-custom { display: grid; gap: var(--jr-space-3); padding: var(--jr-space-3) 0; }
+.jr-custom__errors ul { margin: var(--jr-space-2) 0 0; padding-left: var(--jr-space-5); display: grid; gap: var(--jr-space-1); font-size: var(--jr-text-sm); overflow-wrap: anywhere; }
+.jr-custom__doctext { max-height: 18rem; overflow: auto; white-space: pre-wrap; font-size: var(--jr-text-sm); }
+.jr-custom__doc summary { cursor: pointer; }

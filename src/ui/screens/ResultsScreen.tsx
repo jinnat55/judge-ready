@@ -1,5 +1,6 @@
 import type { CheckReport } from '../../core/types';
 import { isSafeHttpUrl } from '../links';
+import { CUSTOM_PACK_ID, CUSTOM_PACK_LABEL } from '../../rules/customPack';
 import {
   AiSignalsPanel, BrandMark, DemoDataBanner, DisclosureCallout, DisclosurePanel, FindingsList, Icon, JudgeView, ScoreCardView, StatusBadge,
 } from '../components';
@@ -37,7 +38,11 @@ export function ResultsScreen({ report, onStartDrill, onRescan, onReset }: Resul
         <h1>Results for {repoLabel}</h1>
         <ul className="jr-meta" aria-label="Scan details">
           <li className="jr-meta__item">Commit <code>{snapshot.sha.slice(0, 7)}</code>{snapshot.source === 'cache' ? ' (served from cache)' : ''}</li>
-          <li className="jr-meta__item">{pack.name}{pack.verifiedAt ? `, rules checked ${pack.verifiedAt}` : ''}</li>
+          {report.input.packId === CUSTOM_PACK_ID ? (
+            <li className="jr-meta__item" data-custom-pack="true">{CUSTOM_PACK_LABEL}: {pack.name}{pack.verifiedAt ? `, rules checked ${pack.verifiedAt}` : ''}</li>
+          ) : (
+            <li className="jr-meta__item">{pack.name}{pack.verifiedAt ? `, rules checked ${pack.verifiedAt}` : ''}</li>
+          )}
           {!isSample ? (
             <li className="jr-meta__item">
               {snapshot.apiRequestsUsed} GitHub API request{snapshot.apiRequestsUsed === 1 ? '' : 's'}{rateLimit ? `, ${rateLimit.remaining} of ${rateLimit.limit} left this hour` : ''}
