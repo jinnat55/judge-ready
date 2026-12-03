@@ -37,7 +37,8 @@ describe.each(['sample-weak', 'sample-strong'] as const)('Results screen new sec
   it('lists every generated question in the page', async () => {
     const r = await run(id);
     const html = renderToStaticMarkup(h(QaPrepPanel, { items: generateQa(r.facts, r.snapshot, r.pack) }));
-    for (const q of generateQa(r.facts, r.snapshot, r.pack)) expect(html).toContain(ID(q.question).replace(/`/g, '`'));
+    const text = html.replace(/<[^>]+>/g, '').replace(/&#x27;/g, "'").replace(/&amp;/g, '&');
+    for (const q of generateQa(r.facts, r.snapshot, r.pack)) expect(text).toContain(q.question.replace(/`/g, ''));
   });
 });
 
