@@ -35,11 +35,11 @@ describe('pipeline on bundled fixtures (launchpad-hacks)', () => {
     const r = await runCheck({ kind: 'fixture', fixtureId: 'sample-weak', packId: 'launchpad-hacks' }, { fixtureDelayMs: 0 });
     expect(statuses(r)).toEqual({
       'ai-disclosure': 'fail', 'third-party-disclosure': 'fail', 'accessible-demo': 'fail', 'honest-limitations': 'fail',
-      'setup-steps': 'fail', 'no-secrets': 'fail', 'event-window': 'warn', 'readme-present': 'warn', 'license': 'fail',
+      'setup-steps': 'fail', 'no-secrets': 'fail', 'event-window': 'fail', 'readme-present': 'warn', 'license': 'fail',
       'env-vars-documented': 'warn', 'entry-point': 'pass', 'tech-stack': 'warn', 'external-services': 'warn', 'ai-signals': 'pass',
     });
     expect(r.scorecard.verdict).toBe('not-ready');
-    expect(r.scorecard.readinessScore).toBe(10);
+    expect(r.scorecard.readinessScore).toBe(4);
     expect(r.scorecard.topFixes).toHaveLength(3);
     const aiDisc = r.findings.find((f) => f.ruleId === 'ai-disclosure')!;
     expect(aiDisc.message).toMatch(/cursor/i);

@@ -7,7 +7,7 @@
     "name": "LaunchPad Hacks",
     "url": null,
     "host": "Hack4TodayOrg",
-    "startsAt": null,
+    "startsAt": "2026-10-16T04:00:00Z",
     "endsAt": "2026-12-04T22:00:00Z",
     "studentOnly": true
   },
@@ -201,7 +201,7 @@
   ],
   "notes": [
     "Submission deadline: 2026-12-04 17:00 America/New_York (= 2026-12-05 04:00 Asia/Dhaka). Check the official page for the exact time zone and any extension.",
-    "Start date of the hacking window is not set in this pack, so commits are not compared against a start date. Add it to the pack when verified.",
+    "Hacking window start: 2026-10-16 00:00 America/New_York (04:00 UTC), as shown on the official Devpost rules page. Commits are compared against it.",
     "Event page: https://launchpad-hacks.devpost.com/ (unverified link; see the official Devpost page)."
   ]
 }

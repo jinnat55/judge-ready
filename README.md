@@ -1,37 +1,107 @@
 # Judge-Ready
 
-> Placeholder README. The final README (problem, demo link, setup, AI disclosure,
-> third-party libraries, limitations, event-window statement) is written in a later pass.
-> See `docs/ARCHITECTURE.md` for the build contract.
+**See your hackathon repo through a judge's eyes.** Paste a public GitHub repository, pick a rule pack, and Judge-Ready
+checks the repository against the hackathon's rules, drafts your disclosures, and quizzes you on your own project
+before a judge does.
 
-## Quick start
+- **Live app:** https://jinnat55.github.io/judge-ready/ (no sign-in, no server)
+- **Demo video:** [[ADD LINK BEFORE SUBMISSION]]
+- **Built for:** LaunchPad Hacks (Hack4TodayOrg, Devpost)
+- **License:** MIT
+
+## The problem
+
+Building software with AI help is fast. Submitting it well is still easy to get wrong. A judge usually opens your
+repository first and asks four quick questions: Can I find a demo? Can I run it from the README? Do I understand the
+problem? Are the required disclosures (AI use, third-party libraries, limitations, event-window work) there? Many
+hackathons also ask follow-up questions about the code, and a project built mostly by an AI assistant can be hard to
+explain.
+
+Judge-Ready addresses both sides in one place: **submission evidence** and **project defensibility**.
+
+## What it does
+
+1. **Rule-compliance check.** Reads the public repository through the GitHub REST API and checks selected
+   repository-level requirements from a rule pack (LaunchPad Hacks, or a generic Devpost pack). Every finding shows
+   PASS / WARNING / FAIL / UNKNOWN, the file where evidence was or was not found, a reason, and a fix hint. UNKNOWN is
+   never counted as a pass. Checks include license, README setup steps, AI-use disclosure, third-party library
+   disclosure (README versus the declared dependencies), limitations, demo link, event-window statement, and a scan for
+   patterns that resemble secrets (always masked).
+2. **The judge's first 2 minutes.** Four lamps that answer the four questions above, plus a separate
+   "repository readiness snapshot". It is not a judge's score.
+3. **Disclosure draft.** A copy-paste draft built only from what was found. Anything unknown is marked
+   `[[FILL IN: ...]]`; nothing is invented.
+4. **AI signals.** Reports selected signals from commits (Co-Authored-By trailers, bot authors, "Generated with"
+   footers). **No AI signal found does not prove that no AI was used**, and a signal does not prove who wrote the code.
+5. **"Can you defend your project?" drill.** A multiple-choice quiz generated deterministically from repository facts
+   (entry point, framework, dependencies, environment variables, files that call external services, how to run,
+   license). Each question names its source file and explains the answer. A good score does not prove full
+   understanding; it shows you can recall facts a judge is likely to ask about.
+
+## How it works
+
+- 100% client-side static app: Vite, React 18, strict TypeScript, plain CSS. No backend, no paid API, no analytics.
+- **No AI model runs inside the product.** All checks and the drill are deterministic code with seeded randomness.
+- A scan makes three read-only requests to `api.github.com` (metadata, latest 100 commits, file tree) and downloads up
+  to 25 key text files from `raw.githubusercontent.com`.
+- Rule packs are JSON data (`src/rules/packs/`). Each rule carries a source note pointing to the official wording.
+- Fetched files stay in the tab's memory for up to an hour; they are never written to browser storage. There is a
+  "Clear cache" button. An optional GitHub token is sent only to `api.github.com` and is forgotten after the scan.
+- Bundled sample reports work fully offline and are labelled "DEMO DATA - NOT A LIVE REPOSITORY SCAN".
+
+Architecture notes: `docs/ARCHITECTURE.md`. Design notes: `docs/DESIGN.md`.
+
+## Run it yourself
 
 ```bash
 npm install
-npm run dev      # local dev server
-npm test         # unit tests (Vitest)
-npm run build    # static build in dist/
+npm run dev       # local dev server
+npm test          # 240 unit tests (Vitest)
+npm run build     # static build in dist/
 ```
 
-## Try it without a repository
+No environment variables are required. To try it without network access, open the app and choose a sample report, or
+add `#sample-weak` / `#sample-strong` to the URL.
 
-Open the app and choose **Try sample reports**, or add `#sample-weak` / `#sample-strong` to the URL. The samples are
-bundled, fictional repositories: they work offline and make no network requests, and their results carry a
-"DEMO DATA - NOT A LIVE REPOSITORY SCAN" banner.
+## Honest limitations
 
-## Privacy
+- Checks are heuristics over README text and manifests. They can miss things and can flag things wrongly.
+- Public repositories only. A rule pack is a summary of the official rules; always read the official rules.
+- AI detection is signals only and cannot prove anything.
+- The secret scan flags patterns that resemble common secrets. It cannot find every secret, and a secret in a public
+  repository is already exposed: rotate it.
+- The drill is deterministic, so tiny repositories produce few questions, and it measures recall, not skill.
+- Dependency checks cover declared dependencies in supported manifests, not every runtime integration.
+- Commit timestamps can be changed, so event-window results are evidence, not proof.
+- GitHub allows 60 unauthenticated REST requests per hour; secondary limits may differ. Without a token, a few scans
+  per hour is the limit.
+- This tool does not guarantee eligibility or a prize and is not affiliated with any hackathon.
+- Real-repository behaviour was verified on this project's own repository on the live site. Private, empty and very
+  large repositories were tested against mocked GitHub responses only.
+- The narrow audience (hackathon participants) limits how widely it is useful.
 
-- A scan sends three read-only requests to `api.github.com` (repository metadata, latest 100 commits, file tree) and
-  downloads up to 25 files from `raw.githubusercontent.com`. Nothing else is contacted: no analytics, no cookies,
-  fonts are bundled.
-- An optional GitHub token is sent only to `api.github.com` and is forgotten when the scan ends.
-- Fetched files are cached in the tab's memory for up to an hour so "Check again" is cheaper. They are never written
-  to browser storage; reload the tab or press "Clear cache" in the footer to drop them.
-- GitHub allows 60 requests per hour for unauthenticated REST API use; its secondary limits may differ.
+## AI use disclosure
 
-## Deploy to GitHub Pages
+This project was built with AI assistance: Claude Opus (architecture, design, QA) and Claude Sonnet (most of the
+implementation) through Claude Code, with ChatGPT and Gemini used only for second opinions on the idea. The author
+chose the problem, set the constraints, reviewed the results and made the decisions. Details, including what AI does
+and does not do in the product: [`docs/AI_DISCLOSURE.md`](docs/AI_DISCLOSURE.md).
 
-`.github/workflows/pages.yml` builds with `VITE_BASE=/judge-ready/` and deploys `dist/`. It runs only after you set
-repository Settings -> Pages -> Source to "GitHub Actions".
+## Third-party libraries
 
-License: MIT (see `LICENSE`). AI use: see `docs/AI_DISCLOSURE.md`. Third-party libraries: see `docs/DEPENDENCIES.md`.
+Runtime: `react` and `react-dom` 18.3.1 (MIT). Fonts bundled in the repo: Libre Caslon Text and Atkinson Hyperlegible
+Next (SIL OFL 1.1). Build and test tools: Vite, Vitest, TypeScript and type packages. Full list with versions and
+licenses: [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md).
+
+## Event-window work
+
+Built for LaunchPad Hacks. The hacking window opened 2026-10-16 and the submission deadline is 2026-12-04 17:00
+America/New_York. This repository was created empty on 2026-12-03 and all code in it was written inside the window; the
+commit history shows the dates. Idea research happened in chat before the first commit.
+
+## Similar tools
+
+Related projects exist, and Judge-Ready is not unique in either half. ProofFlow Agent audits hackathon submissions
+with a Gemini-powered server workflow. Examen, VibeCheck and CodeQuiz quiz you on your own code but need an AI coding
+assistant. What we did not find in the products we reviewed is the combination here: paste a URL, no install, no LLM,
+and a checklist tied to a hackathon rule pack. The review was not exhaustive.

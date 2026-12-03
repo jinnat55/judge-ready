@@ -11,7 +11,7 @@ trailer, and Judge-Ready's own AI-signal check reports this repository according
 | Claude Code (Anthropic) | Claude Opus | Architecture and structure: type contract, module boundaries, specifications and acceptance tests, rule packs, design tokens and design brief. Later: the visual design pass (layout, typography, components, motion), QA (screenshot review at desktop and phone widths, analyzer false-positive and false-negative review, extra tests) and documentation. |
 | Claude Code (Anthropic) | Claude Sonnet | Implementation of most modules against the Opus contract: analyzers, GitHub client, rules engine, scorecard, disclosure draft, drill and UI behaviour. |
 
-Other AI tools: [[FILL IN: name any other AI tool you used and for what (for example idea research), or write "none"]]
+Other AI tools: ChatGPT and Gemini were used only for second opinions and critique during idea selection and review (they never wrote code in this repository). Claude (chat) was used for web research on prior art and for planning.
 
 ## Human role
 
@@ -29,6 +29,6 @@ Other AI tools: [[FILL IN: name any other AI tool you used and for what (for exa
 ## Event-window work
 
 - Hackathon: LaunchPad Hacks (Hack4TodayOrg, Devpost)
-- Work period: [[FILL IN: event-window start date]] to 2026-12-04 (submission deadline 2026-12-04 17:00 America/New_York)
+- Work period: 2026-10-16 (hacking opens) to 2026-12-04 (submission deadline 2026-12-04 17:00 America/New_York)
 - All code, tests, design and documentation in this repository were created during the event window; the commit
-  history shows the dates. [[FILL IN: confirm, or list any part that existed before the event]]
+  history shows the dates. Pre-event work: none in this repository (the repository was created empty on 2026-12-03). Idea research and prior-art research happened in chat before the first commit and are not part of the code.
