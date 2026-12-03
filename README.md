@@ -5,7 +5,7 @@ checks the repository against the hackathon's rules, drafts your disclosures, an
 before a judge does.
 
 - **Live app:** https://jinnat55.github.io/judge-ready/ (no sign-in, no server)
-- **Demo video:** [[ADD LINK BEFORE SUBMISSION]]
+- **Demo video:** https://youtu.be/p7T8S_zAj1M
 - **Built for:** LaunchPad Hacks (Hack4TodayOrg, Devpost)
 - **License:** MIT
 
